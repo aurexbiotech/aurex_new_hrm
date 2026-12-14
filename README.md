@@ -45,6 +45,7 @@ pnpm typecheck
 pnpm test
 pnpm test:integration
 pnpm build
+pnpm test:web-start
 pnpm test:built
 pnpm exec playwright install chromium
 pnpm test:e2e
@@ -70,6 +71,8 @@ Integration checks create an isolated `aurex_test_<timestamp>` database and use 
 See [phase status](docs/phase-status.md) for implemented versus outstanding requirements. Complete the remaining Phase 1 cloud/scanner acceptance and Phase 2 document relationships/import controls, then finish Phase 3 stock reservations, transfers, returns, counts and barcode printing before starting sales/finance. Later phases are not represented by fabricated dashboards or placeholder transaction APIs.
 
 ## Deployment boundary
+
+For Hostinger's web process, use the [Hostinger runtime settings](docs/hostinger.md). `pnpm run build` now also produces `dist/hostinger`, with `server.js` and the browser assets included. `pnpm start` starts the web process only. Select Node.js 24.x in the hosting panel; source metadata does not override a saved Node.js 22 choice.
 
 The Dockerfile defines `services` and `web` targets. The services image runs either API, worker or the migration job through its task command. The web target uses the Next.js standalone build. GitHub Actions defines validation and image-build gates; it does not provision resources or deploy anything.
 

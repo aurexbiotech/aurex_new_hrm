@@ -2,6 +2,7 @@
   "name": "aurex-platform",
   "private": true,
   "type": "module",
+  "main": "server.js",
   "version": "0.1.0",
   "packageManager": "pnpm@11.25.0",
   "engines": {
@@ -10,6 +11,8 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "dev": "node scripts/dev.mjs",
+    "start": "node server.js",
+    "package:web": "node scripts/package-web.mjs",
     "db:generate": "pnpm --filter @aurex/db generate",
     "db:migrate": "node scripts/db-command.mjs migrate",
     "db:seed": "node scripts/db-command.mjs seed",
@@ -17,11 +20,12 @@
     "test": "vitest run",
     "test:integration": "node scripts/integration.mjs",
     "test:e2e": "playwright test",
-    "build": "pnpm db:generate && pnpm -r build",
+    "build": "pnpm db:generate && pnpm -r build && pnpm package:web",
     "check": "pnpm typecheck && pnpm test && pnpm build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:built": "node scripts/smoke-built.mjs"
+    "test:built": "node scripts/smoke-built.mjs",
+    "test:web-start": "node scripts/smoke-web-start.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",

@@ -1,0 +1,39 @@
+# Hostinger web runtime
+
+The repository root is a pnpm workspace, not the Next.js application directory. The root now declares `main: server.js` and `start: node server.js`. The existing `pnpm run build` command builds the workspace with Webpack and packages the Next.js standalone server plus browser assets into `dist/hostinger`.
+
+## Set these values in the existing Hostinger deployment
+
+| Hostinger setting            | Value                                   |
+| ---------------------------- | --------------------------------------- |
+| Branch                       | `main`                                  |
+| Framework / application type | `Other` for this explicit Node.js entry |
+| Runtime                      | Node.js                                 |
+| Node.js version              | **24.x**                                |
+| Repository root directory    | `./`                                    |
+| Package manager              | pnpm                                    |
+| Build command                | `pnpm run build`                        |
+| Output directory             | `dist/hostinger`                        |
+| Entry file                   | `server.js`                             |
+| Start command, if requested  | `pnpm start`                            |
+
+The launcher is present in both the repository root and the output folder. It resolves the generated server relative to its own location, sets `NODE_ENV=production`, binds the web server to `0.0.0.0`, and honors `PORT` (default `3000`). It emits startup logs and a clear error for a missing artifact or a runtime other than Node 24.
+
+Changing `.nvmrc`, `.node-version`, or `engines` does not override an existing Node.js 22 selection saved in Hostinger. Change the version in Hostinger's redeployment settings. Source metadata helps discovery but cannot modify saved hosting settings, root/output fields, or the selected entry file.
+
+## Runtime environment
+
+For this website, set `APP_ORIGIN=https://timeless-magenta-hummingbird-73.hostingersite.com`. Set `API_URL` to the actual separately deployed API URL. The web app also needs its PostgreSQL session connection, `SESSION_KEY`, and the applicable Cognito configuration. Do not import the workstation's localhost database configuration.
+
+The web entry does not start the API, worker, PostgreSQL or antivirus daemon. Those services still need their own deployment and credentials. A successful login-page request only verifies that the web process and its assets are running.
+
+## Verify after redeployment
+
+1. Runtime logs should include `[AUREX web] Starting ... on 0.0.0.0:3000` (or the provided port) and Next.js readiness output.
+2. `/api/health` should return `{"status":"ok","service":"web"}`.
+3. `/login` should render with its CSS and JavaScript assets returning HTTP 200.
+4. Test organization sign-in and authenticated API requests only after database, API and identity configuration is complete.
+
+Build this artifact on the deployment operating system. Next.js standalone output may contain non-relocatable Windows junctions during local Windows builds; the Linux hosting build generates its own runtime files. Secrets in `.env` files are excluded by the packaging step and must be provided through Hostinger environment variables.
+
+References: [Hostinger Node.js deployment](https://www.hostinger.com/support/how-to-deploy-a-nodejs-website-in-hostinger/), [monorepo deployment](https://www.hostinger.com/support/how-to-deploy-monorepos-with-npm-yarn-or-pnpm-on-hostinger/), and [Next.js standalone output](https://nextjs.org/docs/app/api-reference/config/next-config-js/output).
