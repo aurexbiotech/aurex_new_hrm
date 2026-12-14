@@ -1,0 +1,14 @@
+node_modules
+.pnpm-store
+.data
+**/generated
+**/dist
+**/.next
+**/next-env.d.ts
+pnpm-lock.yaml
+tmp
+output
+test-results
+playwright-report
+*.sql
+*.prisma

@@ -1,0 +1,22 @@
+# Optional development infrastructure. The portable PostgreSQL launcher works without Docker.
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: aurex
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env before using Docker}
+      POSTGRES_DB: aurex
+    ports: ['127.0.0.1:54329:5432']
+    volumes: ['postgres-data:/var/lib/postgresql/data']
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U aurex -d aurex']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  scanner:
+    image: clamav/clamav:stable
+    ports: ['127.0.0.1:3310:3310']
+    volumes: ['clamav-data:/var/lib/clamav']
+volumes:
+  postgres-data:
+  clamav-data:

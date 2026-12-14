@@ -1,0 +1,255 @@
+generator client {
+  provider = "prisma-client"
+  output = "../generated"
+  moduleFormat = "esm"
+  importFileExtension = "ts"
+}
+datasource db {
+  provider = "postgresql"
+}
+
+model Organization {
+  id String @id @default(uuid()) @db.Uuid
+  name String
+  createdAt DateTime @default(now())
+  users User[]
+}
+model User {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  organization Organization @relation(fields:[orgId], references:[id])
+  email String @unique
+  name String
+  subject String? @unique
+  passwordHash String?
+  active Boolean @default(true)
+  version Int @default(1)
+  roles UserRole[]
+  createdAt DateTime @default(now())
+  @@index([orgId,active])
+}
+model Role {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  permissions String[]
+  users UserRole[]
+}
+model UserRole {
+  userId String @db.Uuid
+  roleId String @db.Uuid
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  role Role @relation(fields:[roleId],references:[id])
+  @@id([userId,roleId])
+}
+model WebSession {
+  id String @id
+  userId String? @db.Uuid
+  encryptedToken String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  @@index([expiresAt])
+}
+model Department {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  name String
+  description String @default("")
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([orgId,name])
+  @@index([orgId,createdAt])
+}
+model Employee {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  name String
+  email String
+  departmentId String @db.Uuid
+  territory String @default("")
+  responsibilities String @default("")
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([orgId,email])
+  @@index([orgId,departmentId])
+}
+model Location {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  name String
+  code String
+  address String @default("")
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([orgId,code])
+  @@index([orgId,createdAt])
+}
+model Vendor {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  name String
+  type String
+  country String
+  email String @default("")
+  phone String @default("")
+  address String @default("")
+  paymentTerms String @default("")
+  status String @default("DRAFT")
+  createdBy String @db.Uuid
+  submittedBy String? @db.Uuid
+  reviewReason String?
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([orgId,name])
+  @@index([orgId,status])
+}
+model Product {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  name String
+  sku String
+  category String
+  brand String @default("")
+  unit String
+  tracking String
+  expiryManaged Boolean @default(false)
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([orgId,sku])
+  @@index([orgId,category])
+}
+model Customer {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  name String
+  email String @default("")
+  phone String @default("")
+  address String @default("")
+  isDistributor Boolean @default(false)
+  version Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([orgId,name])
+  @@index([orgId,createdAt])
+}
+model AuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  actorId String @db.Uuid
+  action String
+  entityType String
+  entityId String
+  requestId String
+  details Json
+  createdAt DateTime @default(now())
+  @@index([orgId,createdAt])
+}
+model IdempotencyKey {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  actorId String @db.Uuid
+  key String
+  requestHash String
+  response Json
+  createdAt DateTime @default(now())
+  @@unique([orgId,actorId,key])
+}
+model OutboxEvent {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  type String
+  payload Json
+  attempts Int @default(0)
+  availableAt DateTime @default(now())
+  processedAt DateTime?
+  lastError String?
+  createdAt DateTime @default(now())
+  @@index([processedAt,availableAt])
+}
+model ProcessedEvent {
+  id String @id @db.Uuid
+  processedAt DateTime @default(now())
+}
+model Notification {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  eventId String @unique @db.Uuid
+  message String
+  createdAt DateTime @default(now())
+  @@index([orgId,createdAt])
+}
+model Document {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  ownerId String @db.Uuid
+  entityType String
+  entityId String
+  filename String
+  mime String
+  size Int
+  objectKey String @unique
+  status String @default("QUARANTINED")
+  scanError String?
+  createdAt DateTime @default(now())
+  @@index([orgId,ownerId,createdAt])
+}
+model PurchaseOrder {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  number String
+  vendorId String @db.Uuid
+  locationId String @db.Uuid
+  currency String @default("INR")
+  status String @default("DRAFT")
+  notes String @default("")
+  createdBy String @db.Uuid
+  approvedBy String? @db.Uuid
+  version Int @default(1)
+  lines PurchaseLine[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([orgId,number])
+  @@index([orgId,createdAt])
+}
+model PurchaseLine {
+  id String @id @default(uuid()) @db.Uuid
+  orderId String @db.Uuid
+  order PurchaseOrder @relation(fields:[orderId],references:[id])
+  productId String @db.Uuid
+  quantity Decimal @db.Decimal(18,3)
+  received Decimal @default(0) @db.Decimal(18,3)
+  unitPrice Decimal @db.Decimal(18,2)
+}
+model StockMovement {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  productId String @db.Uuid
+  locationId String @db.Uuid
+  quantity Decimal @db.Decimal(18,3)
+  reference String
+  serial String?
+  batch String?
+  expiry DateTime?
+  actorId String @db.Uuid
+  createdAt DateTime @default(now())
+  @@index([orgId,productId,locationId])
+}
+model StockSerial {
+  id String @id @default(uuid()) @db.Uuid
+  orgId String @db.Uuid
+  productId String @db.Uuid
+  serial String
+  movementId String @unique @db.Uuid
+  @@unique([orgId,productId,serial])
+}
+model NumberSequence {
+  orgId String @db.Uuid
+  kind String
+  value Int @default(0)
+  @@id([orgId,kind])
+}

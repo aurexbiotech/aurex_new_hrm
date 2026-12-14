@@ -1,0 +1,45 @@
+name: Validate platform
+on:
+  pull_request:
+  push:
+    branches: [main, master, 'codex/**']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: aurex
+          POSTGRES_PASSWORD: isolated-ci-password
+          POSTGRES_DB: aurex
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U aurex -d aurex"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://aurex:isolated-ci-password@127.0.0.1:5432/aurex
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@11.25.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run setup
+      - run: pnpm db:generate
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:integration
+      - run: pnpm build
+      - run: pnpm test:built
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - name: Build deployment images
+        run: |
+          docker build --target services -t aurex-services:test .
+          docker build --target web -t aurex-web:test .

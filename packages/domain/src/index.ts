@@ -1,0 +1,60 @@
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHash,
+  randomBytes,
+  scryptSync,
+  timingSafeEqual,
+} from 'node:crypto';
+import type { Actor, Permission } from '@aurex/contracts';
+export function can(actor: Actor, permission: Permission) {
+  return actor.permissions.includes(permission);
+}
+export function hashPassword(password: string) {
+  const salt = randomBytes(16).toString('hex');
+  return `${salt}:${scryptSync(password, salt, 64).toString('hex')}`;
+}
+export function verifyPassword(password: string, hash: string) {
+  const [salt, stored] = hash.split(':');
+  if (!salt || !stored) return false;
+  const actual = scryptSync(password, salt, 64);
+  const expected = Buffer.from(stored, 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+export function digest(value: string) {
+  return createHash('sha256').update(value).digest('hex');
+}
+export function seal(value: string, key: string) {
+  if (!/^[a-f0-9]{64}$/i.test(key)) throw new Error('SESSION_KEY must be a 32-byte hex key.');
+  const iv = randomBytes(12);
+  const cipher = createCipheriv('aes-256-gcm', Buffer.from(key, 'hex'), iv);
+  const body = Buffer.concat([cipher.update(value, 'utf8'), cipher.final()]);
+  return Buffer.concat([iv, cipher.getAuthTag(), body]).toString('base64url');
+}
+export function unseal(value: string, key: string) {
+  const data = Buffer.from(value, 'base64url');
+  const decipher = createDecipheriv('aes-256-gcm', Buffer.from(key, 'hex'), data.subarray(0, 12));
+  decipher.setAuthTag(data.subarray(12, 28));
+  return Buffer.concat([decipher.update(data.subarray(28)), decipher.final()]).toString('utf8');
+}
+export function assertRuntime(env: NodeJS.ProcessEnv) {
+  if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required. Run pnpm run setup.');
+  if (!env.SESSION_KEY || !/^[a-f0-9]{64}$/i.test(env.SESSION_KEY))
+    throw new Error('Valid SESSION_KEY is required.');
+  if (env.AUTH_MODE !== 'local' && env.AUTH_MODE !== 'cognito')
+    throw new Error('AUTH_MODE must be local or cognito.');
+  if (env.AUTH_MODE === 'local' && (!env.LOCAL_JWT_SECRET || env.LOCAL_JWT_SECRET.length < 32))
+    throw new Error('Local JWT secret must have at least 32 characters.');
+  if (env.AUTH_MODE === 'cognito' && (!env.COGNITO_ISSUER || !env.COGNITO_CLIENT_ID))
+    throw new Error('Cognito issuer and client ID are required.');
+  if (env.NODE_ENV === 'production') {
+    if (env.AUTH_MODE !== 'cognito')
+      throw new Error('Local authentication is forbidden in production.');
+    if (!env.APP_ORIGIN?.startsWith('https://'))
+      throw new Error('Production APP_ORIGIN must use HTTPS.');
+    if (env.STORAGE_MODE !== 's3' || env.QUEUE_MODE !== 'sqs')
+      throw new Error('Production requires S3 and SQS.');
+    for (const key of ['S3_QUARANTINE_BUCKET', 'S3_CLEAN_BUCKET', 'SQS_QUEUE_URL', 'CLAMAV_HOST'])
+      if (!env[key]) throw new Error(`${key} is required in production.`);
+  }
+}

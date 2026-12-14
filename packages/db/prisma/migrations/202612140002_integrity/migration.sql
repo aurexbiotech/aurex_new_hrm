@@ -1,0 +1,24 @@
+-- Database invariants supplement the API's organization and state checks.
+ALTER TABLE "User" ADD CONSTRAINT "User_id_org_key" UNIQUE (id,"orgId");
+ALTER TABLE "Department" ADD CONSTRAINT "Department_id_org_key" UNIQUE (id,"orgId");
+ALTER TABLE "Vendor" ADD CONSTRAINT "Vendor_id_org_key" UNIQUE (id,"orgId");
+ALTER TABLE "Product" ADD CONSTRAINT "Product_id_org_key" UNIQUE (id,"orgId");
+ALTER TABLE "Location" ADD CONSTRAINT "Location_id_org_key" UNIQUE (id,"orgId");
+ALTER TABLE "Employee" ADD CONSTRAINT "Employee_department_org_fk" FOREIGN KEY ("departmentId","orgId") REFERENCES "Department"(id,"orgId");
+ALTER TABLE "PurchaseOrder" ADD CONSTRAINT "PO_vendor_org_fk" FOREIGN KEY ("vendorId","orgId") REFERENCES "Vendor"(id,"orgId");
+ALTER TABLE "PurchaseOrder" ADD CONSTRAINT "PO_location_org_fk" FOREIGN KEY ("locationId","orgId") REFERENCES "Location"(id,"orgId");
+ALTER TABLE "PurchaseOrder" ADD CONSTRAINT "PO_actor_org_fk" FOREIGN KEY ("createdBy","orgId") REFERENCES "User"(id,"orgId");
+ALTER TABLE "PurchaseLine" ADD CONSTRAINT "PurchaseLine_product_fk" FOREIGN KEY ("productId") REFERENCES "Product"(id);
+ALTER TABLE "PurchaseLine" ADD CONSTRAINT "PurchaseLine_positive_qty" CHECK (quantity > 0 AND received >= 0 AND received <= quantity AND "unitPrice" >= 0);
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_nonzero" CHECK (quantity <> 0);
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_product_org_fk" FOREIGN KEY ("productId","orgId") REFERENCES "Product"(id,"orgId");
+ALTER TABLE "StockMovement" ADD CONSTRAINT "StockMovement_location_org_fk" FOREIGN KEY ("locationId","orgId") REFERENCES "Location"(id,"orgId");
+ALTER TABLE "StockSerial" ADD CONSTRAINT "StockSerial_movement_fk" FOREIGN KEY ("movementId") REFERENCES "StockMovement"(id);
+ALTER TABLE "Vendor" ADD CONSTRAINT "Vendor_type_check" CHECK (type IN ('DOMESTIC','OVERSEAS'));
+ALTER TABLE "Vendor" ADD CONSTRAINT "Vendor_status_check" CHECK (status IN ('DRAFT','SUBMITTED','APPROVED','REJECTED','INACTIVE'));
+ALTER TABLE "Product" ADD CONSTRAINT "Product_tracking_check" CHECK (tracking IN ('SERIAL','BATCH','QUANTITY'));
+ALTER TABLE "Product" ADD CONSTRAINT "Product_category_check" CHECK (category IN ('INSTRUMENT','SPARE_PART','REAGENT'));
+ALTER TABLE "Product" ADD CONSTRAINT "Product_expiry_tracking_check" CHECK (NOT "expiryManaged" OR tracking='BATCH');
+ALTER TABLE "PurchaseOrder" ADD CONSTRAINT "PO_status_check" CHECK (status IN ('DRAFT','APPROVED','PART_RECEIVED','RECEIVED','CANCELLED'));
+CREATE FUNCTION reject_audit_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Audit history is append-only'; END; $$;
+CREATE TRIGGER immutable_audit BEFORE UPDATE OR DELETE ON "AuditEvent" FOR EACH ROW EXECUTE FUNCTION reject_audit_change();

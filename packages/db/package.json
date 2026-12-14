@@ -1,0 +1,22 @@
+{
+  "name": "@aurex/db",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "prisma generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "seed": "tsx src/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "7.10.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@aurex/domain": "workspace:*",
+    "@aurex/contracts": "workspace:*",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1"
+  }
+}

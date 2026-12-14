@@ -1,0 +1,21 @@
+{
+  "name": "@aurex/worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx src/main.ts",
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node dist/main.js"
+  },
+  "dependencies": {
+    "@aurex/db": "workspace:*",
+    "@aurex/domain": "workspace:*",
+    "@aws-sdk/client-sqs": "^3.0.0",
+    "@aws-sdk/client-s3": "^3.0.0"
+  },
+  "devDependencies": {
+    "tsup": "9.0.0"
+  }
+}

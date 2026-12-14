@@ -1,0 +1,12 @@
+node_modules
+.pnpm-store
+.data
+.env*
+**/.next
+**/dist
+**/generated
+.git
+tmp
+output
+test-results
+playwright-report
