@@ -1,6 +1,10 @@
 packages:
   - apps/*
   - packages/*
+# Transitive security fixes: GHSA-c6cg-h79r-5wjp and CVE-2026-121707.
+overrides:
+  mysql2: 3.26.5
+  effect: 3.22.1
 allowBuilds:
   '@scarf/scarf': false
   '@prisma/engines': true
