@@ -33,10 +33,14 @@ The web entry does not start the API, worker, PostgreSQL or antivirus daemon. Th
 
 ## Verify after redeployment
 
+The launcher uses an async startup function rather than top-level `await`, so a managed host can load it with `require()` on Node.js 24. `pnpm test:web-start` tests that loader as well as direct Node.js entry points. Startup failures are written to stderr with `[AUREX web] Startup failed:`.
+
 1. Runtime logs should include `[AUREX web] Starting ... on 0.0.0.0:3000` (or the provided port) and Next.js readiness output.
 2. `/api/health` should return `{"status":"ok","service":"web"}`.
 3. `/login` should render with its CSS and JavaScript assets returning HTTP 200.
 4. Test organization sign-in and authenticated API requests only after database, API and identity configuration is complete.
+
+If publishing completes but every route (including `/api/health`) returns 503, inspect **Runtime logs** or `domains/<domain>/hbuilds/current/nodejs/stderr.log`. Build logs do not contain the live process's startup error. Check the actual runtime error before changing build settings again; a 503 alone does not identify missing dependencies, loader errors, port conflicts, or resource limits.
 
 Build this artifact on the deployment operating system. Next.js standalone output may contain non-relocatable Windows junctions during local Windows builds; the Linux hosting build generates its own runtime files. Secrets in `.env` files are excluded by the packaging step and must be provided through Hostinger environment variables.
 

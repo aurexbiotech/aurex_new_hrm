@@ -19,9 +19,10 @@ async function freePort() {
   return port;
 }
 
-async function verify(entry, cwd, label) {
+async function verify(entry, cwd, label, loader = false) {
   const port = await freePort();
-  const child = spawn(process.execPath, [entry], {
+  const args = loader ? ['--eval', 'require(process.argv[1])', entry] : [entry];
+  const child = spawn(process.execPath, args, {
     cwd,
     env: {
       ...process.env,
@@ -105,6 +106,12 @@ if (process.platform === 'win32') {
     resolve(output, 'standalone'),
     'Next.js adapter entry',
   );
+  await verify(
+    resolve(output, 'standalone/server.js'),
+    resolve(output, 'standalone'),
+    'Hosting require() loader',
+    true,
+  );
 } else {
   const relocated = resolve(root, `dist/hostinger-runtime-check-${process.pid}`);
   await rename(output, relocated);
@@ -114,6 +121,12 @@ if (process.platform === 'win32') {
       resolve(relocated, 'standalone/server.js'),
       resolve(relocated, 'standalone'),
       'Relocated Next.js adapter entry',
+    );
+    await verify(
+      resolve(relocated, 'standalone/server.js'),
+      resolve(relocated, 'standalone'),
+      'Relocated hosting require() loader',
+      true,
     );
   } finally {
     await rename(relocated, output);
