@@ -29,7 +29,7 @@ Changing `.nvmrc`, `.node-version`, or `engines` does not override an existing N
 
 ## Runtime environment
 
-For this website, set `APP_ORIGIN=https://timeless-magenta-hummingbird-73.hostingersite.com`. Set `API_URL` to the actual separately deployed API URL. The web app also needs its PostgreSQL session connection, `SESSION_KEY`, and the applicable Cognito configuration. Do not import the workstation's localhost database configuration.
+For this website, set `APP_ORIGIN=https://original-hotpink-cattle-38.hostingersite.com`. Set `API_URL` to the actual separately deployed API URL. The web app also needs its PostgreSQL session connection, `SESSION_KEY`, and the applicable Cognito configuration. Do not import the workstation's localhost database configuration.
 
 The web entry does not start the API, worker, PostgreSQL or antivirus daemon. Those services still need their own deployment and credentials. A successful login-page request only verifies that the web process and its assets are running.
 
@@ -39,6 +39,7 @@ The launcher uses an async startup function rather than top-level `await`, so a 
 
 1. Runtime logs should include `[AUREX web] Starting ... on 0.0.0.0:3000` (or the provided port) and Next.js readiness output.
 2. `/api/health` should return `{"status":"ok","service":"web"}`.
+   This proves only that the web process is live. `/api/health/ready` additionally requires valid sign-in configuration, access to the session table and a successful upstream API readiness response. It returns 503 until those checks pass. It does not verify worker processing, cloud permissions or a full Cognito sign-in.
 3. `/login` should render with its CSS and JavaScript assets returning HTTP 200.
 4. Test organization sign-in and authenticated API requests only after database, API and identity configuration is complete.
 

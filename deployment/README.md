@@ -31,7 +31,7 @@ Use Node.js 24.x and pnpm 11.25.0. Start from the matching files in `env/`: `web
 Generate `SESSION_KEY` as 32 cryptographically random bytes encoded as 64 hexadecimal characters. Keep it stable across web instances and restarts. Rotating it invalidates existing sessions. Register the exact Cognito callback URL:
 
 ```text
-https://timeless-magenta-hummingbird-73.hostingersite.com/api/auth/callback
+https://original-hotpink-cattle-38.hostingersite.com/api/auth/callback
 ```
 
 Validate private environment files without printing their values:
@@ -91,3 +91,5 @@ Save the web template's real environment values in Hostinger and redeploy. Chang
 ## 6. Accept the deployment
 
 Verify web `/api/health`, `/login`, CSS/JavaScript, Cognito sign-in, dashboard/API reads, permission controls, and a complete upload/scan/download workflow. Liveness alone is not full project acceptance. Record the Git revision and migration version. If every web route returns 503 after publishing, inspect Hostinger **Runtime logs** and `hbuilds/current/nodejs/stderr.log`; build logs alone cannot identify a live startup failure. Keep the previous compatible release and database backup available for recovery.
+
+Web `/api/health/ready` checks configuration, the session table and upstream API readiness. A 503 from that endpoint with a 200 from `/api/health` means the web process is running but full application dependencies are not ready. An unfinished configuration displays an administrator contact message on `/login` rather than offering a sign-in action that leads to an error response. Provision the actual services; do not replace missing providers with example URLs or production development accounts.

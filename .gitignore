@@ -6,6 +6,7 @@ coverage/
 playwright-report/
 test-results/
 .data/
+.hostinger/
 deployment/env/*.env
 .env
 .env.*

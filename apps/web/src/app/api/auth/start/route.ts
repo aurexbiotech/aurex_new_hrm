@@ -3,11 +3,13 @@ import { cookies } from 'next/headers';
 import { randomBytes, createHash } from 'node:crypto';
 import { database } from '@aurex/db';
 import { digest, seal } from '@aurex/domain';
+import { webConfigurationIssues } from '@/lib/deployment-status';
 export async function GET() {
   if (
     process.env.AUTH_MODE !== 'cognito' ||
     !process.env.COGNITO_DOMAIN ||
-    !process.env.COGNITO_CLIENT_ID
+    !process.env.COGNITO_CLIENT_ID ||
+    webConfigurationIssues(process.env).length > 0
   )
     return NextResponse.json(
       { message: 'Organization sign-in is not configured.' },

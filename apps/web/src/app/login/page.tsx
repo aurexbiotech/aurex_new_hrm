@@ -1,6 +1,8 @@
 import { LoginForm } from '@/components/login-form';
+import { webConfigurationIssues } from '@/lib/deployment-status';
 export const dynamic = 'force-dynamic';
 export default function Login() {
+  const configured = webConfigurationIssues(process.env).length === 0;
   return (
     <div className="login-layout">
       <section className="login-story">
@@ -31,7 +33,13 @@ export default function Login() {
           <div className="eyebrow">WELCOME TO AUREX</div>
           <h2>Your workspace awaits.</h2>
           <p className="muted">Sign in with your organization account to continue.</p>
-          <LoginForm mode={process.env.AUTH_MODE ?? 'local'} />
+          {configured ? (
+            <LoginForm mode={process.env.AUTH_MODE ?? 'local'} />
+          ) : (
+            <p className="error" role="status">
+              Sign-in is being configured. Please contact your administrator.
+            </p>
+          )}
           <div className="login-note">Access is limited to authorized team members.</div>
         </div>
       </section>

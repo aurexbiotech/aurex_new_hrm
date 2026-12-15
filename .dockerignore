@@ -1,6 +1,7 @@
 node_modules
 .pnpm-store
 .data
+.hostinger
 .env*
 deployment/env/*.env
 **/.next

@@ -28,6 +28,7 @@ async function verify(entry, cwd, label, loader = false) {
       ...process.env,
       NODE_ENV: 'production',
       AUTH_MODE: 'cognito',
+      COGNITO_DOMAIN: '',
       PORT: String(port),
       // A hosting/container HOSTNAME must not accidentally become the bind address.
       HOSTNAME: 'not-a-valid-bind-host.invalid',
@@ -56,10 +57,18 @@ async function verify(entry, cwd, label, loader = false) {
       await new Promise((done) => setTimeout(done, 100));
     }
     assert.ok(ready, `${label} did not become ready:\n${logs}`);
+    const readiness = await fetch(`${base}/api/health/ready`);
+    assert.equal(
+      readiness.status,
+      503,
+      'Missing identity setup must not report application readiness.',
+    );
+    assert.equal((await readiness.json()).status, 'not_ready');
     const login = await fetch(`${base}/login`);
     assert.equal(login.status, 200);
     const html = await login.text();
     assert.ok(html.includes('Your workspace awaits.'));
+    assert.ok(html.includes('Sign-in is being configured.'));
     const css = [...html.matchAll(/href="([^"]+\.css(?:\?[^"]*)?)"/g)].map((match) =>
       match[1].replaceAll('&amp;', '&'),
     );
