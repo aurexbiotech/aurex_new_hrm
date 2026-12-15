@@ -6,7 +6,16 @@ export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return rejectedOrigin();
   if (process.env.AUTH_MODE !== 'local' || process.env.NODE_ENV === 'production')
     return NextResponse.json({ message: 'Use your organization sign-in.' }, { status: 403 });
-  const input = loginSchema.safeParse(await req.json().catch(() => null));
+  const isForm = /^(application\/x-www-form-urlencoded|multipart\/form-data)(;|$)/i.test(
+    req.headers.get('content-type') ?? '',
+  );
+  const payload = isForm
+    ? await req
+        .formData()
+        .then((form) => ({ email: form.get('email'), password: form.get('password') }))
+        .catch(() => null)
+    : await req.json().catch(() => null);
+  const input = loginSchema.safeParse(payload);
   if (!input.success)
     return NextResponse.json({ message: 'Enter a valid email and password.' }, { status: 400 });
   const response = await fetch(`${process.env.API_URL}/api/v1/auth/login`, {
@@ -30,5 +39,6 @@ export async function POST(req: NextRequest) {
   const user = await identity.json();
   await removeSession();
   await saveSession(body.accessToken, body.expiresIn, user.id);
+  if (isForm) return NextResponse.redirect(new URL('/', process.env.APP_ORIGIN), 303);
   return NextResponse.json({ ok: true });
 }

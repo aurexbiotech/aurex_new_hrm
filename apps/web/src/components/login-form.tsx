@@ -14,6 +14,8 @@ export function LoginForm({ mode }: { mode: string }) {
     );
   return (
     <form
+      method="post"
+      action="/api/auth/login"
       onSubmit={async (e) => {
         e.preventDefault();
         setError('');
