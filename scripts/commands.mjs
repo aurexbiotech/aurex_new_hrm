@@ -16,7 +16,7 @@ export function run(args, options = {}) {
 // Resolve through Node, since managed hosts may hoist workspace dependencies.
 const dbRequire = createRequire(resolve('packages/db/package.json'));
 const rootRequire = createRequire(resolve('package.json'));
-const prismaEntry = dbRequire.resolve('prisma');
+const prismaEntry = join(dirname(dbRequire.resolve('prisma/package.json')), 'build/index.js');
 const splitPrismaCli = join(dirname(prismaEntry), 'cli.js');
 export const prismaCli = existsSync(splitPrismaCli)
   ? splitPrismaCli
