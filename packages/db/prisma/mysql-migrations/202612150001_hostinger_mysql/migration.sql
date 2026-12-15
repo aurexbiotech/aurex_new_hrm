@@ -61,7 +61,7 @@ CREATE TABLE `Department` (
     `id` CHAR(36) NOT NULL,
     `orgId` CHAR(36) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
-    `description` TEXT NOT NULL DEFAULT '',
+    `description` VARCHAR(500) NOT NULL DEFAULT '',
     `version` INTEGER NOT NULL DEFAULT 1,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
@@ -79,7 +79,7 @@ CREATE TABLE `Employee` (
     `email` VARCHAR(254) NOT NULL,
     `departmentId` CHAR(36) NOT NULL,
     `territory` VARCHAR(191) NOT NULL DEFAULT '',
-    `responsibilities` TEXT NOT NULL DEFAULT '',
+    `responsibilities` VARCHAR(500) NOT NULL DEFAULT '',
     `version` INTEGER NOT NULL DEFAULT 1,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
@@ -95,7 +95,7 @@ CREATE TABLE `Location` (
     `orgId` CHAR(36) NOT NULL,
     `name` VARCHAR(191) NOT NULL,
     `code` VARCHAR(191) NOT NULL,
-    `address` TEXT NOT NULL DEFAULT '',
+    `address` VARCHAR(500) NOT NULL DEFAULT '',
     `version` INTEGER NOT NULL DEFAULT 1,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
     `updatedAt` DATETIME(3) NOT NULL,
@@ -114,7 +114,7 @@ CREATE TABLE `Vendor` (
     `country` VARCHAR(191) NOT NULL,
     `email` VARCHAR(254) NOT NULL DEFAULT '',
     `phone` VARCHAR(191) NOT NULL DEFAULT '',
-    `address` TEXT NOT NULL DEFAULT '',
+    `address` VARCHAR(500) NOT NULL DEFAULT '',
     `paymentTerms` VARCHAR(191) NOT NULL DEFAULT '',
     `status` VARCHAR(191) NOT NULL DEFAULT 'DRAFT',
     `createdBy` CHAR(36) NOT NULL,
@@ -156,7 +156,7 @@ CREATE TABLE `Customer` (
     `name` VARCHAR(191) NOT NULL,
     `email` VARCHAR(254) NOT NULL DEFAULT '',
     `phone` VARCHAR(191) NOT NULL DEFAULT '',
-    `address` TEXT NOT NULL DEFAULT '',
+    `address` VARCHAR(500) NOT NULL DEFAULT '',
     `isDistributor` BOOLEAN NOT NULL DEFAULT false,
     `version` INTEGER NOT NULL DEFAULT 1,
     `createdAt` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -263,7 +263,7 @@ CREATE TABLE `PurchaseOrder` (
     `locationId` CHAR(36) NOT NULL,
     `currency` VARCHAR(191) NOT NULL DEFAULT 'INR',
     `status` VARCHAR(191) NOT NULL DEFAULT 'DRAFT',
-    `notes` TEXT NOT NULL DEFAULT '',
+    `notes` VARCHAR(500) NOT NULL DEFAULT '',
     `createdBy` CHAR(36) NOT NULL,
     `approvedBy` CHAR(36) NULL,
     `version` INTEGER NOT NULL DEFAULT 1,
@@ -357,3 +357,4 @@ ALTER TABLE `UserRole` ADD CONSTRAINT `UserRole_roleId_fkey` FOREIGN KEY (`roleI
 
 -- AddForeignKey
 ALTER TABLE `PurchaseLine` ADD CONSTRAINT `PurchaseLine_orderId_fkey` FOREIGN KEY (`orderId`) REFERENCES `PurchaseOrder`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
+

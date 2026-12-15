@@ -54,7 +54,7 @@ model Department {
   id String @id @default(uuid()) @db.Char(36)
   orgId String @db.Char(36)
   name String
-  description String @db.Text @default("")
+  description String @db.VarChar(500) @default("")
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -68,7 +68,7 @@ model Employee {
   email String @db.VarChar(254)
   departmentId String @db.Char(36)
   territory String @default("")
-  responsibilities String @db.Text @default("")
+  responsibilities String @db.VarChar(500) @default("")
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -80,7 +80,7 @@ model Location {
   orgId String @db.Char(36)
   name String
   code String
-  address String @db.Text @default("")
+  address String @db.VarChar(500) @default("")
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -95,7 +95,7 @@ model Vendor {
   country String
   email String @db.VarChar(254) @default("")
   phone String @default("")
-  address String @db.Text @default("")
+  address String @db.VarChar(500) @default("")
   paymentTerms String @default("")
   status String @default("DRAFT")
   createdBy String @db.Char(36)
@@ -129,7 +129,7 @@ model Customer {
   name String
   email String @db.VarChar(254) @default("")
   phone String @default("")
-  address String @db.Text @default("")
+  address String @db.VarChar(500) @default("")
   isDistributor Boolean @default(false)
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -206,7 +206,7 @@ model PurchaseOrder {
   locationId String @db.Char(36)
   currency String @default("INR")
   status String @default("DRAFT")
-  notes String @db.Text @default("")
+  notes String @db.VarChar(500) @default("")
   createdBy String @db.Char(36)
   approvedBy String? @db.Char(36)
   version Int @default(1)
@@ -266,3 +266,4 @@ model JobState {
   processed Int @default(0)
   failed Int @default(0)
 }
+
