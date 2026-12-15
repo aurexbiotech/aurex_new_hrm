@@ -1,5 +1,7 @@
 # Fresh deployment: Hostinger web and separate backend services
 
+The selected complete deployment is now the [single-VPS profile](vps/README.md). This page remains the alternative for Hostinger managed web hosting with separately provisioned AWS services.
+
 ## Repository layout
 
 ```text

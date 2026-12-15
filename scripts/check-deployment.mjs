@@ -25,7 +25,9 @@ function url(key, protocols) {
 }
 if (Number(process.versions.node.split('.')[0]) !== 24) errors.push('Node.js 24.x is required.');
 if (env.NODE_ENV !== 'production') errors.push('NODE_ENV must be production.');
-if (env.AUTH_MODE !== 'cognito') errors.push('AUTH_MODE must be cognito.');
+const singleNode = env.DEPLOYMENT_PROFILE === 'single-node';
+if (env.AUTH_MODE !== (singleNode ? 'password' : 'cognito'))
+  errors.push(singleNode ? 'AUTH_MODE must be password.' : 'AUTH_MODE must be cognito.');
 required('SESSION_KEY');
 if (!/^[a-f0-9]{64}$/i.test(env.SESSION_KEY ?? '')) {
   errors.push('SESSION_KEY must contain exactly 64 hexadecimal characters.');
@@ -37,21 +39,19 @@ try {
     errors.push('APP_ORIGIN must be an origin without a path or trailing slash.');
   }
 } catch {}
-url('COGNITO_ISSUER', ['https:']);
-required('COGNITO_CLIENT_ID');
+if (!singleNode) {
+  url('COGNITO_ISSUER', ['https:']);
+  required('COGNITO_CLIENT_ID');
+}
 if (service === 'web') {
   url('API_URL', ['https:', 'http:']);
-  url('COGNITO_DOMAIN', ['https:']);
+  if (!singleNode) url('COGNITO_DOMAIN', ['https:']);
 } else {
-  for (const key of [
-    'AWS_REGION',
-    'S3_QUARANTINE_BUCKET',
-    'S3_CLEAN_BUCKET',
-    'SQS_QUEUE_URL',
-    'CLAMAV_HOST',
-  ])
+  for (const key of singleNode
+    ? ['JWT_SECRET', 'DATA_DIR', 'CLAMAV_HOST']
+    : ['AWS_REGION', 'S3_QUARANTINE_BUCKET', 'S3_CLEAN_BUCKET', 'SQS_QUEUE_URL', 'CLAMAV_HOST'])
     required(key);
-  url('SQS_QUEUE_URL', ['https:']);
+  if (!singleNode) url('SQS_QUEUE_URL', ['https:']);
   try {
     assertRuntime(env);
   } catch (error) {

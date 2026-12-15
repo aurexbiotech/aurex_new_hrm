@@ -39,6 +39,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test:web-start
       - run: pnpm test:built
+      - run: pnpm test:vps
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - name: Build deployment images

@@ -1,0 +1,175 @@
+name: aurex
+
+x-service: &service
+  image: aurex-services:${RELEASE_TAG:-local}
+  build:
+    context: ../..
+    target: services
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+  logging: &logging
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+x-runtime: &runtime
+  NODE_ENV: production
+  DEPLOYMENT_PROFILE: single-node
+  AUTH_MODE: password
+  APP_ORIGIN: https://${APP_DOMAIN:?Set APP_DOMAIN}
+  SESSION_KEY: ${SESSION_KEY:?Set SESSION_KEY}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+  STORAGE_MODE: local
+  QUEUE_MODE: database
+  DATA_DIR: /data
+  CLAMAV_HOST: scanner
+  CLAMAV_PORT: '3310'
+
+services:
+  postgres:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: aurex_owner
+      POSTGRES_DB: aurex
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U aurex_owner -d aurex']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  storage-init:
+    <<: *service
+    restart: 'no'
+    user: '0:0'
+    volumes: [document-data:/data]
+    command:
+      [
+        node,
+        -e,
+        "const fs=require('node:fs'); for(const p of ['/data','/data/quarantine','/data/clean']) { fs.mkdirSync(p,{recursive:true}); fs.chownSync(p,1000,1000); fs.chmodSync(p,0o700); }",
+      ]
+
+  bootstrap:
+    <<: *service
+    restart: 'no'
+    environment:
+      <<: *runtime
+      DATABASE_URL: postgresql://aurex_owner:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/aurex
+      APP_DB_NAME: aurex
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Set API_DB_PASSWORD}
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:?Set WEB_DB_PASSWORD}
+      WORKER_DB_PASSWORD: ${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?Set BOOTSTRAP_ADMIN_PASSWORD}
+    command: [node, scripts/bootstrap-vps.mjs]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  scanner:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    logging: *logging
+    volumes: [clamav-data:/var/lib/clamav]
+    # The official image's healthcheck waits for the daemon and definitions.
+
+  api:
+    <<: *service
+    environment:
+      <<: *runtime
+      DATABASE_URL: postgresql://aurex_api:${API_DB_PASSWORD:?Set API_DB_PASSWORD}@postgres:5432/aurex
+      API_HOST: 0.0.0.0
+      API_PORT: '4000'
+    command: [node, apps/api/dist/main.js]
+    volumes: [document-data:/data]
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 8s
+      retries: 6
+      start_period: 30s
+
+  worker:
+    <<: *service
+    environment:
+      <<: *runtime
+      DATABASE_URL: postgresql://aurex_worker:${WORKER_DB_PASSWORD:?Set WORKER_DB_PASSWORD}@postgres:5432/aurex
+    command: [node, apps/worker/dist/main.js]
+    volumes: [document-data:/data]
+    depends_on:
+      bootstrap: { condition: service_completed_successfully }
+      storage-init: { condition: service_completed_successfully }
+      scanner: { condition: service_healthy }
+    healthcheck:
+      test: [CMD, node, scripts/check-worker.mjs]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  web:
+    image: aurex-web:${RELEASE_TAG:-local}
+    build:
+      context: ../..
+      target: web
+    restart: unless-stopped
+    logging: *logging
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    environment:
+      NODE_ENV: production
+      DEPLOYMENT_PROFILE: single-node
+      AUTH_MODE: password
+      APP_ORIGIN: https://${APP_DOMAIN:?Set APP_DOMAIN}
+      API_URL: http://api:4000
+      DATABASE_URL: postgresql://aurex_web:${WEB_DB_PASSWORD:?Set WEB_DB_PASSWORD}@postgres:5432/aurex
+      SESSION_KEY: ${SESSION_KEY:?Set SESSION_KEY}
+      HOSTNAME: 0.0.0.0
+      PORT: '3000'
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
+    ports: ['80:80', '443:443', '443:443/udp']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  document-data:
+  clamav-data:
+  caddy-data:
+  caddy-config:

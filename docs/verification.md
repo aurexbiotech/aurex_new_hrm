@@ -1,5 +1,13 @@
 # Local verification
 
+## Single-VPS preparation: 15 December 2026
+
+The selected production-password profile passed 14 unit checks, five deployment checks, all 20 integration scenarios, all seven browser scenarios, the full build and four standalone startup paths. The isolated `pnpm test:vps` check additionally verified production password sign-in, secure/HttpOnly cookies, bootstrap idempotence, all 14 authenticated pages, worker notification processing and separate web/worker database permissions. Its uniquely named fixture database and runtime roles are removed afterward. The production Compose file passed standalone Docker Compose configuration validation; browser tests use their own `.next-e2e` directory without stopping the shared preview.
+
+Still pending: provisioned VPS, actual container execution, public DNS/TLS, real ClamAV acceptance, live backup/restore and production workload verification. The results below record the earlier foundation checks, not a completed live deployment.
+
+## Foundation checks
+
 Verified on 14 December 2026 with Node.js 24.24.0 and PostgreSQL 17. The dependency versions are recorded in `pnpm-lock.yaml`.
 
 | Check                                                                          | Result                                                                |

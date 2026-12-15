@@ -64,7 +64,7 @@ export class UsersController {
       throw new ConflictException(
         'Provision the Cognito account and provide its verified subject first.',
       );
-    if (process.env.AUTH_MODE === 'local' && !data.password)
+    if (['local', 'password'].includes(process.env.AUTH_MODE ?? '') && !data.password)
       throw new ConflictException('A temporary password of at least 14 characters is required.');
     return this.mutations.run(req.actor, key, 'users.created', data, req.requestId, async (tx) => {
       const roles = await tx.role.findMany({ where: { code: { in: [...new Set(data.roles)] } } });

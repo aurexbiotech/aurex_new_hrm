@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { saveSession, removeSession } from '@/lib/session';
 import { sameOrigin, rejectedOrigin } from '@/lib/http';
 import { loginSchema } from '@aurex/contracts';
+import { passwordLoginEnabled } from '@aurex/domain';
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return rejectedOrigin();
-  if (process.env.AUTH_MODE !== 'local' || process.env.NODE_ENV === 'production')
+  if (!passwordLoginEnabled(process.env))
     return NextResponse.json({ message: 'Use your organization sign-in.' }, { status: 403 });
   const isForm = /^(application\/x-www-form-urlencoded|multipart\/form-data)(;|$)/i.test(
     req.headers.get('content-type') ?? '',

@@ -17,7 +17,7 @@ pnpm dev
 
 Open **http://127.0.0.1:3000**. Sign-in details for four generated development accounts are stored in **`.data/dev-credentials.json`**. Passwords are randomly generated and never committed. Use the administrator to create records, then the separate operations manager to approve them. The operator and auditor demonstrate restricted access.
 
-The launcher starts a loopback-only portable PostgreSQL **17** server if an existing server is not available, applies migrations, seeds development accounts, then starts the API, worker and web app. Docker is optional. The portable binary wrapper is a development dependency; production uses managed PostgreSQL. Stop the launcher with Ctrl+C.
+The launcher starts a loopback-only portable PostgreSQL **17** server if an existing server is not available, applies migrations, seeds development accounts, then starts the API, worker and web app. Docker is optional for local development. Production uses a deployed PostgreSQL service with separately scoped runtime identities. Stop the launcher with Ctrl+C.
 
 API health: `http://127.0.0.1:4000/api/v1/health/ready`. Development API documentation: `http://127.0.0.1:4000/docs`. The browser calls the Next.js BFF; it never receives the upstream access token.
 
@@ -72,10 +72,12 @@ See [phase status](docs/phase-status.md) for implemented versus outstanding requ
 
 ## Deployment boundary
 
+The selected complete rollout is now the [single-VPS deployment](deployment/vps/README.md): PostgreSQL, web, API, worker, ClamAV and HTTPS, with production password authentication. This profile requires `DEPLOYMENT_PROFILE=single-node`; development authentication remains forbidden in production. Provisioning and live VPS acceptance are required before claiming the full service is deployed.
+
 For a fresh rollout with **Hostinger web and separately hosted API, worker and PostgreSQL**, follow the [deployment sequence and environment templates](deployment/README.md). Validate each service with `pnpm check:deploy web|api|worker`, use `pnpm db:deploy` for production migrations, and use `pnpm start:api` / `pnpm start:worker` for compiled backend processes.
 
 For Hostinger's web process, use the [Hostinger runtime settings](docs/hostinger.md). `pnpm run build` now also produces `dist/hostinger`, with `server.js` and the browser assets included. `pnpm start` starts the web process only. Select Node.js 24.x in the hosting panel; source metadata does not override a saved Node.js 22 choice.
 
 The Dockerfile defines `services` and `web` targets. The services image runs either API, worker or the migration job through its task command. The web target uses the Next.js standalone build. GitHub Actions defines validation and image-build gates; it does not provision resources or deploy anything.
 
-Production rejects local authentication, local files and the database-only queue. Required runtime configuration is described in [deployment notes](docs/deployment.md). AWS infrastructure, database role grants, live identity provisioning, staging acceptance and restore tests must be completed before production. Do not use development accounts or data in production.
+The default AWS production profile rejects development authentication, local files and the database-only queue. Required runtime configuration is described in [deployment notes](docs/deployment.md). AWS infrastructure, database role grants, live identity provisioning, staging acceptance and restore tests are required for that profile. The single-VPS profile has its own deployment and acceptance steps. Do not use development accounts or data in production.

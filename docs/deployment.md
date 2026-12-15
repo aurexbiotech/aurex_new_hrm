@@ -4,6 +4,8 @@ For the selected rollout (Hostinger web plus separately hosted API, worker and d
 
 ## Environment configuration
 
+The selected single-VPS alternative is documented in [VPS deployment](../deployment/vps/README.md). Set `DEPLOYMENT_PROFILE=single-node`, `AUTH_MODE=password`, `STORAGE_MODE=local` and `QUEUE_MODE=database` for that deployment, using the generated secrets and persistent volumes. The Cognito/S3/SQS requirements below apply to the default AWS profile.
+
 Start from `.env.example`. `DATABASE_URL`, `SESSION_KEY` and identity/storage/queue settings are server-only. Generate independent secrets per environment. Keep `.env`, `.data`, scanner files, credentials and database backups out of version control.
 
 Production requires `AUTH_MODE=cognito`, `STORAGE_MODE=s3`, `QUEUE_MODE=sqs`, an HTTPS `APP_ORIGIN`, a Cognito issuer/client ID, quarantine/clean bucket names, SQS queue URL and a reachable ClamAV host. Set `API_HOST=0.0.0.0` inside the private API task. Set `API_URL` on the web task to the private API Service Connect endpoint. Optional Cognito confidential clients use `COGNITO_CLIENT_SECRET`; never expose it in browser configuration.

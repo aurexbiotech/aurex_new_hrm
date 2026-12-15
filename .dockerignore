@@ -5,6 +5,7 @@ node_modules
 .env*
 deployment/env/*.env
 **/.next
+**/.next-e2e
 **/dist
 **/generated
 .git

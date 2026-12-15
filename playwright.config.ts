@@ -20,6 +20,7 @@ export default defineConfig({
     url: 'http://127.0.0.1:3010/login',
     reuseExistingServer: false,
     env: {
+      NEXT_DIST_DIR: '.next-e2e',
       DATABASE_URL: databaseUrl.toString(),
       API_PORT: '4010',
       API_URL: 'http://127.0.0.1:4010',

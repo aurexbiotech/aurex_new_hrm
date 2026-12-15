@@ -7,6 +7,8 @@ import {
 import { database } from '@aurex/db';
 import { assertRuntime } from '@aurex/domain';
 import { claimEvents, processEvent } from './jobs.ts';
+import { writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 assertRuntime(process.env);
 const db = database();
 const sqs = new SQSClient({ region: process.env.AWS_REGION });
@@ -77,6 +79,11 @@ while (!stopping) {
       await db.webSession.deleteMany({ where: { expiresAt: { lt: new Date() } } });
       lastMaintenance = Date.now();
     }
+    if (process.env.DEPLOYMENT_PROFILE === 'single-node')
+      await writeFile(
+        resolve(process.env.DATA_DIR!, 'worker-health.json'),
+        JSON.stringify({ timestamp: Date.now() }),
+      );
   } catch {
     console.error(
       JSON.stringify({ level: 'error', service: 'worker', code: 'WORKER_LOOP_FAILED' }),

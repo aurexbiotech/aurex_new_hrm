@@ -7,6 +7,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import type { Actor, Permission } from '@aurex/contracts';
+import { isAbsolute } from 'node:path';
 export function can(actor: Actor, permission: Permission) {
   return actor.permissions.includes(permission);
 }
@@ -41,20 +42,55 @@ export function assertRuntime(env: NodeJS.ProcessEnv) {
   if (!env.DATABASE_URL) throw new Error('DATABASE_URL is required. Run pnpm run setup.');
   if (!env.SESSION_KEY || !/^[a-f0-9]{64}$/i.test(env.SESSION_KEY))
     throw new Error('Valid SESSION_KEY is required.');
-  if (env.AUTH_MODE !== 'local' && env.AUTH_MODE !== 'cognito')
-    throw new Error('AUTH_MODE must be local or cognito.');
+  if (!['local', 'password', 'cognito'].includes(env.AUTH_MODE ?? ''))
+    throw new Error('AUTH_MODE must be local, password or cognito.');
+  if (env.NODE_ENV === 'production' && env.AUTH_MODE === 'local')
+    throw new Error('Local authentication is forbidden in production.');
+  if (env.AUTH_MODE === 'password') {
+    if (env.DEPLOYMENT_PROFILE !== 'single-node')
+      throw new Error('Password authentication requires DEPLOYMENT_PROFILE=single-node.');
+    if (!/^[a-f0-9]{64}$/i.test(env.JWT_SECRET ?? ''))
+      throw new Error('JWT_SECRET must be a 32-byte hex key.');
+    if (env.JWT_SECRET === env.SESSION_KEY)
+      throw new Error('JWT_SECRET and SESSION_KEY must be independent.');
+  }
   if (env.AUTH_MODE === 'local' && (!env.LOCAL_JWT_SECRET || env.LOCAL_JWT_SECRET.length < 32))
     throw new Error('Local JWT secret must have at least 32 characters.');
   if (env.AUTH_MODE === 'cognito' && (!env.COGNITO_ISSUER || !env.COGNITO_CLIENT_ID))
     throw new Error('Cognito issuer and client ID are required.');
   if (env.NODE_ENV === 'production') {
-    if (env.AUTH_MODE !== 'cognito')
-      throw new Error('Local authentication is forbidden in production.');
     if (!env.APP_ORIGIN?.startsWith('https://'))
       throw new Error('Production APP_ORIGIN must use HTTPS.');
+    if (env.DEPLOYMENT_PROFILE === 'single-node') {
+      if (
+        env.AUTH_MODE !== 'password' ||
+        env.STORAGE_MODE !== 'local' ||
+        env.QUEUE_MODE !== 'database'
+      )
+        throw new Error(
+          'Single-node production requires password auth, local storage and database queue.',
+        );
+      if (!env.DATA_DIR || !isAbsolute(env.DATA_DIR) || !env.CLAMAV_HOST)
+        throw new Error('Single-node production requires an absolute DATA_DIR and a scanner host.');
+      return;
+    }
+    if (env.AUTH_MODE !== 'cognito') throw new Error('AWS production requires Cognito.');
     if (env.STORAGE_MODE !== 's3' || env.QUEUE_MODE !== 'sqs')
       throw new Error('Production requires S3 and SQS.');
     for (const key of ['S3_QUARANTINE_BUCKET', 'S3_CLEAN_BUCKET', 'SQS_QUEUE_URL', 'CLAMAV_HOST'])
       if (!env[key]) throw new Error(`${key} is required in production.`);
   }
+}
+
+export function passwordLoginEnabled(env: NodeJS.ProcessEnv) {
+  return (
+    (env.AUTH_MODE === 'local' && env.NODE_ENV !== 'production') ||
+    (env.AUTH_MODE === 'password' && env.DEPLOYMENT_PROFILE === 'single-node')
+  );
+}
+
+export function passwordTokenConfig(env: NodeJS.ProcessEnv) {
+  return env.AUTH_MODE === 'password'
+    ? { issuer: 'aurex-password', secret: env.JWT_SECRET }
+    : { issuer: 'aurex-local', secret: env.LOCAL_JWT_SECRET };
 }

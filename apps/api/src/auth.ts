@@ -15,7 +15,12 @@ import {
 import { Reflector } from '@nestjs/core';
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
 import { database } from '@aurex/db';
-import { hashPassword, verifyPassword } from '@aurex/domain';
+import {
+  hashPassword,
+  verifyPassword,
+  passwordLoginEnabled,
+  passwordTokenConfig,
+} from '@aurex/domain';
 import { loginSchema, type Actor, type Permission } from '@aurex/contracts';
 import { parse, type AuthRequest } from './core.ts';
 export const Public = () => SetMetadata('public', true);
@@ -23,12 +28,14 @@ export const Permit = (permission: Permission) => SetMetadata('permission', perm
 const fallbackHash = hashPassword('never-a-valid-development-password');
 @Injectable()
 export class Identity {
-  private jwks = process.env.COGNITO_ISSUER
-    ? createRemoteJWKSet(new URL(process.env.COGNITO_ISSUER + '/.well-known/jwks.json'))
-    : undefined;
+  private jwks =
+    process.env.AUTH_MODE === 'cognito' && process.env.COGNITO_ISSUER
+      ? createRemoteJWKSet(new URL(process.env.COGNITO_ISSUER + '/.well-known/jwks.json'))
+      : undefined;
   async authenticate(token: string): Promise<Actor> {
     try {
       let subject: string;
+      let version: unknown;
       if (process.env.AUTH_MODE === 'cognito') {
         if (!this.jwks) throw new Error('Missing Cognito config');
         const { payload } = await jwtVerify(token, this.jwks, {
@@ -43,14 +50,16 @@ export class Identity {
           throw new Error('Invalid access token');
         subject = payload.sub;
       } else {
-        if (process.env.NODE_ENV === 'production') throw new Error('Local auth unavailable');
-        const { payload } = await jwtVerify(
-          token,
-          new TextEncoder().encode(process.env.LOCAL_JWT_SECRET),
-          { issuer: 'aurex-local', audience: 'aurex-api', algorithms: ['HS256'] },
-        );
+        if (!passwordLoginEnabled(process.env)) throw new Error('Password auth unavailable');
+        const config = passwordTokenConfig(process.env);
+        const { payload } = await jwtVerify(token, new TextEncoder().encode(config.secret), {
+          issuer: config.issuer,
+          audience: 'aurex-api',
+          algorithms: ['HS256'],
+        });
         if (!payload.sub) throw new Error('Missing subject');
         subject = payload.sub;
+        version = payload.version;
       }
       const user = await database().user.findFirst({
         where:
@@ -60,6 +69,8 @@ export class Identity {
         include: { roles: { include: { role: true } } },
       });
       if (!user) throw new Error('Inactive account');
+      if (process.env.AUTH_MODE === 'password' && version !== user.version)
+        throw new Error('Account credentials or permissions changed');
       return {
         id: user.id,
         orgId: user.orgId,
@@ -73,20 +84,26 @@ export class Identity {
     }
   }
   async login(input: unknown) {
-    if (process.env.AUTH_MODE !== 'local' || process.env.NODE_ENV === 'production')
+    if (!passwordLoginEnabled(process.env))
       throw new ForbiddenException('Use the configured identity provider.');
     const data = parse(loginSchema, input);
     const user = await database().user.findUnique({ where: { email: data.email.toLowerCase() } });
     const valid = verifyPassword(data.password, user?.passwordHash ?? fallbackHash);
-    if (!user?.active || !valid) throw new UnauthorizedException('Email or password is incorrect.');
-    const accessToken = await new SignJWT({})
+    if (
+      !user?.active ||
+      !valid ||
+      (process.env.AUTH_MODE === 'password' && data.password.length < 14)
+    )
+      throw new UnauthorizedException('Email or password is incorrect.');
+    const config = passwordTokenConfig(process.env);
+    const accessToken = await new SignJWT({ version: user.version })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(user.id)
-      .setIssuer('aurex-local')
+      .setIssuer(config.issuer)
       .setAudience('aurex-api')
       .setIssuedAt()
       .setExpirationTime('15m')
-      .sign(new TextEncoder().encode(process.env.LOCAL_JWT_SECRET));
+      .sign(new TextEncoder().encode(config.secret));
     return { accessToken, expiresIn: 900 };
   }
 }

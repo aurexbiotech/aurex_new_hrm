@@ -17,6 +17,7 @@
     "db:deploy": "node scripts/deploy-database.mjs",
     "check:deploy": "node scripts/check-deployment.mjs",
     "test:deploy": "node --test tests/deployment.test.mjs",
+    "test:vps": "node scripts/smoke-vps.mjs",
     "package:web": "node scripts/package-web.mjs",
     "db:generate": "pnpm --filter @aurex/db generate",
     "db:migrate": "node scripts/db-command.mjs migrate",

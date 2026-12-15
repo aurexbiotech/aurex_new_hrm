@@ -77,7 +77,13 @@ export async function createApp(logging = true) {
   app.use(requestId);
   app.use(
     '/api/v1/auth/login',
-    rateLimit({ windowMs: 60_000, limit: 8, standardHeaders: true, legacyHeaders: false }),
+    rateLimit({
+      windowMs: 60_000,
+      limit: 8,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { message: 'Too many sign-in attempts. Try again in a minute.' },
+    }),
   );
   app.useGlobalFilters(new ApiErrors());
   app.setGlobalPrefix('api/v1');

@@ -14,6 +14,9 @@ export function webConfigurationIssues(env: NodeJS.ProcessEnv): string[] {
   };
   url('DATABASE_URL', ['postgres:', 'postgresql:']);
   url('APP_ORIGIN', env.NODE_ENV === 'production' ? ['https:'] : ['http:', 'https:']);
+  try {
+    if (new URL(env.APP_ORIGIN!).origin !== env.APP_ORIGIN) issues.push('APP_ORIGIN');
+  } catch {}
   url('API_URL', ['http:', 'https:']);
   required('SESSION_KEY');
   if (!/^[a-f0-9]{64}$/i.test(env.SESSION_KEY ?? '')) issues.push('SESSION_KEY');
@@ -21,6 +24,8 @@ export function webConfigurationIssues(env: NodeJS.ProcessEnv): string[] {
     url('COGNITO_DOMAIN', ['https:']);
     url('COGNITO_ISSUER', ['https:']);
     required('COGNITO_CLIENT_ID');
+  } else if (env.AUTH_MODE === 'password') {
+    if (env.DEPLOYMENT_PROFILE !== 'single-node') issues.push('DEPLOYMENT_PROFILE');
   } else if (env.AUTH_MODE !== 'local' || env.NODE_ENV === 'production') {
     issues.push('AUTH_MODE');
   }

@@ -1,0 +1,59 @@
+import { createDb } from './index.ts';
+import { hashPassword, assertRuntime } from '@aurex/domain';
+import { permissions, loginSchema } from '@aurex/contracts';
+
+assertRuntime(process.env);
+if (process.env.NODE_ENV !== 'production' || process.env.DEPLOYMENT_PROFILE !== 'single-node')
+  throw new Error('Administrator bootstrap is for single-node production only.');
+const input = loginSchema.safeParse({
+  email: process.env.ADMIN_EMAIL,
+  password: process.env.BOOTSTRAP_ADMIN_PASSWORD,
+});
+if (!input.success || input.data.password.length < 14)
+  throw new Error('Provide ADMIN_EMAIL and a BOOTSTRAP_ADMIN_PASSWORD of at least 14 characters.');
+const db = createDb();
+try {
+  await db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('aurex:initial-admin',0))`;
+    if (await tx.user.count()) {
+      console.log('Administrator bootstrap skipped: accounts already exist.');
+      return;
+    }
+    const org = await tx.organization.create({
+      data: { name: process.env.ORGANIZATION_NAME || 'AUREX' },
+    });
+    const configs = [
+      ['admin', 'Administrator', [...permissions]],
+      ['reviewer', 'Operations manager', permissions.filter((p) => p !== 'users.manage')],
+      [
+        'operator',
+        'Operations specialist',
+        permissions.filter(
+          (p) => !['users.manage', 'vendors.review', 'purchases.approve', 'audit.read'].includes(p),
+        ),
+      ],
+      ['auditor', 'Auditor', ['workspace.read', 'masters.read', 'audit.read', 'documents.read']],
+    ] as const;
+    for (const [code, name, allowed] of configs)
+      await tx.role.upsert({
+        where: { code },
+        update: {},
+        create: { code, name, permissions: [...allowed] },
+      });
+    const role = await tx.role.findUniqueOrThrow({ where: { code: 'admin' } });
+    await tx.user.create({
+      data: {
+        orgId: org.id,
+        name: 'AUREX Administrator',
+        email: input.data.email.toLowerCase(),
+        passwordHash: hashPassword(input.data.password),
+        roles: { create: { roleId: role.id } },
+      },
+    });
+    console.log(
+      'Initial production administrator created. No demonstration accounts or business data inserted.',
+    );
+  });
+} finally {
+  await db.$disconnect();
+}

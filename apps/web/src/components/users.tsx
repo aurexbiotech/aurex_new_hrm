@@ -105,7 +105,7 @@ export function UserAdmin({ users, mode }: { users: UserRow[]; mode: string }) {
                     ? { version: editing.version }
                     : {
                         email: f.get('email'),
-                        ...(mode === 'local'
+                        ...(mode !== 'cognito'
                           ? { password: f.get('password') }
                           : { subject: f.get('subject') }),
                       }),
@@ -136,7 +136,7 @@ export function UserAdmin({ users, mode }: { users: UserRow[]; mode: string }) {
                       Email
                       <input name="email" type="email" required />
                     </label>
-                    {mode === 'local' ? (
+                    {mode !== 'cognito' ? (
                       <label>
                         Temporary password
                         <input

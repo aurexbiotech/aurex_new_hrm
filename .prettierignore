@@ -4,6 +4,7 @@ node_modules
 **/generated
 **/dist
 **/.next
+**/.next-e2e
 **/next-env.d.ts
 pnpm-lock.yaml
 tmp
