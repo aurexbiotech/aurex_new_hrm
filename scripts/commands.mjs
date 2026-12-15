@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process';
-import { resolve } from 'node:path';
+import { resolve, dirname, join } from 'node:path';
 import { existsSync } from 'node:fs';
+import { createRequire } from 'node:module';
 export function run(args, options = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, args, { stdio: 'inherit', env: process.env, ...options });
@@ -12,11 +13,15 @@ export function run(args, options = {}) {
 }
 // The packaged CLI entry is index.js. Some workstation distributions split it
 // into a small wrapper and cli.js; support both layouts without assuming OS.
-const splitPrismaCli = 'packages/db/node_modules/prisma/build/cli.js';
+// Resolve through Node, since managed hosts may hoist workspace dependencies.
+const dbRequire = createRequire(resolve('packages/db/package.json'));
+const rootRequire = createRequire(resolve('package.json'));
+const prismaEntry = dbRequire.resolve('prisma');
+const splitPrismaCli = join(dirname(prismaEntry), 'cli.js');
 export const prismaCli = existsSync(splitPrismaCli)
   ? splitPrismaCli
-  : 'packages/db/node_modules/prisma/build/index.js';
-export const tsxCli = 'node_modules/tsx/dist/cli.mjs';
+  : prismaEntry;
+export const tsxCli = rootRequire.resolve('tsx/cli');
 export const nextCli = resolve('apps/web/node_modules/next/dist/bin/next');
 export async function prepareDatabase() {
   await run([prismaCli, 'migrate', 'deploy', '--config', 'packages/db/prisma.config.ts']);
