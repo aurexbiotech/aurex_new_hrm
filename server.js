@@ -20,7 +20,11 @@ process.env.PORT = String(port);
 process.env.HOSTNAME = '0.0.0.0';
 
 let entry;
-for (const path of ['./apps/web/server.js', './dist/hostinger/apps/web/server.js']) {
+for (const path of [
+  './apps/web/server.js',
+  './standalone/apps/web/server.js',
+  './dist/hostinger/standalone/apps/web/server.js',
+]) {
   const candidate = new URL(path, import.meta.url);
   try {
     await access(candidate);

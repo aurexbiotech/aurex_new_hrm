@@ -90,17 +90,31 @@ assert.equal(metadata.scripts.start, 'node server.js');
 assert.equal(metadata.devDependencies, undefined);
 await assert.rejects(access(resolve(output, '.env')));
 await assert.rejects(access(resolve(output, 'apps/web/.env')));
+await assert.rejects(access(resolve(output, 'standalone/.env')));
+await assert.rejects(access(resolve(output, 'standalone/apps/web/.env')));
+await access(resolve(output, 'standalone/server.js'));
+await access(resolve(output, 'static'));
 await verify(resolve(root, 'server.js'), root, 'Repository entry');
 
 // Linux hosting artifacts must also run after extraction to another directory.
 // Windows Next.js junctions are build-machine paths, as documented by Next.js.
 if (process.platform === 'win32') {
   await verify(resolve(output, 'server.js'), output, 'Output-directory entry');
+  await verify(
+    resolve(output, 'standalone/server.js'),
+    resolve(output, 'standalone'),
+    'Next.js adapter entry',
+  );
 } else {
   const relocated = resolve(root, `dist/hostinger-runtime-check-${process.pid}`);
   await rename(output, relocated);
   try {
     await verify(resolve(relocated, 'server.js'), relocated, 'Relocated output entry');
+    await verify(
+      resolve(relocated, 'standalone/server.js'),
+      resolve(relocated, 'standalone'),
+      'Relocated Next.js adapter entry',
+    );
   } finally {
     await rename(relocated, output);
   }

@@ -20,8 +20,10 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const standalone = resolve(root, 'apps/web/.next/standalone');
 const output = resolve(root, 'dist/hostinger');
 const temporary = resolve(root, 'dist/hostinger-staging');
+const runtime = resolve(temporary, 'standalone');
 const generatedEntry = resolve(standalone, 'apps/web/server.js');
 await access(generatedEntry);
+await access(resolve(root, 'apps/web/.next/static'));
 
 // Restrict cleanup to these two task-owned build directories.
 const dist = resolve(root, 'dist');
@@ -55,7 +57,7 @@ if (process.platform === 'win32') {
       await access(traced);
       await mkdir(dirname(destination), { recursive: true });
       if ((await stat(traced)).isDirectory()) {
-        await symlink(resolve(output, part), destination, 'junction');
+        await symlink(resolve(output, 'standalone', part), destination, 'junction');
       } else {
         await copyFile(traced, destination);
       }
@@ -68,35 +70,48 @@ if (process.platform === 'win32') {
       await copyFile(source, destination);
     }
   }
-  await copyWindows(standalone, temporary);
+  await copyWindows(standalone, runtime);
 } else {
-  await cp(standalone, temporary, {
+  await cp(standalone, runtime, {
     recursive: true,
     verbatimSymlinks: true,
     filter: safeFile,
   });
 }
-await cp(resolve(root, 'apps/web/.next/static'), resolve(temporary, 'apps/web/.next/static'), {
+await cp(resolve(root, 'apps/web/.next/static'), resolve(runtime, 'apps/web/.next/static'), {
+  recursive: true,
+});
+// Framework adapters expect a Next.js output directory containing these siblings.
+await cp(resolve(root, 'apps/web/.next/static'), resolve(temporary, 'static'), {
   recursive: true,
 });
 try {
   const source = resolve(root, 'apps/web/public');
   await access(source);
-  await cp(source, resolve(temporary, 'apps/web/public'), { recursive: true, filter: safeFile });
+  await cp(source, resolve(runtime, 'apps/web/public'), { recursive: true, filter: safeFile });
 } catch (error) {
   if (error.code !== 'ENOENT') throw error;
 }
 
 await copyFile(resolve(root, 'server.js'), resolve(temporary, 'server.js'));
-const metadata = JSON.parse(await readFile(resolve(temporary, 'package.json'), 'utf8'));
+await copyFile(resolve(root, 'server.js'), resolve(runtime, 'server.js'));
+const metadata = JSON.parse(await readFile(resolve(runtime, 'package.json'), 'utf8'));
 metadata.main = 'server.js';
 metadata.type = 'module';
 metadata.engines = { node: '>=24 <25' };
 metadata.scripts = { start: 'node server.js' };
 delete metadata.devDependencies;
 await writeFile(resolve(temporary, 'package.json'), JSON.stringify(metadata, null, 2) + '\n');
+await writeFile(resolve(runtime, 'package.json'), JSON.stringify(metadata, null, 2) + '\n');
 await writeFile(resolve(temporary, '.node-version'), '24\n');
+await access(resolve(runtime, 'server.js'));
+await access(resolve(runtime, 'apps/web/server.js'));
+await access(resolve(runtime, 'apps/web/.next/BUILD_ID'));
+await access(resolve(temporary, 'static'));
 await rm(output, { recursive: true, force: true });
 await rename(temporary, output);
 console.log('Hostinger web output: dist/hostinger');
+console.log(
+  'Next.js adapter output: dist/hostinger/standalone/server.js and dist/hostinger/static',
+);
 console.log('Production entry: server.js (Node.js 24, PORT or default 3000)');

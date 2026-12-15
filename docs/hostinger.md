@@ -4,20 +4,24 @@ The repository root is a pnpm workspace, not the Next.js application directory. 
 
 ## Set these values in the existing Hostinger deployment
 
-| Hostinger setting            | Value                                   |
-| ---------------------------- | --------------------------------------- |
-| Branch                       | `main`                                  |
-| Framework / application type | `Other` for this explicit Node.js entry |
-| Runtime                      | Node.js                                 |
-| Node.js version              | **24.x**                                |
-| Repository root directory    | `./`                                    |
-| Package manager              | pnpm                                    |
-| Build command                | `pnpm run build`                        |
-| Output directory             | `dist/hostinger`                        |
-| Entry file                   | `server.js`                             |
-| Start command, if requested  | `pnpm start`                            |
+| Hostinger setting            | Value                                      |
+| ---------------------------- | ------------------------------------------ |
+| Branch                       | `main`                                     |
+| Framework / application type | `Next.js` (or `Other` with explicit entry) |
+| Runtime                      | Node.js                                    |
+| Node.js version              | **24.x**                                   |
+| Repository root directory    | `./`                                       |
+| Package manager              | pnpm                                       |
+| Build command                | `pnpm run build`                           |
+| Output directory             | `dist/hostinger`                           |
+| Entry file                   | `server.js`                                |
+| Start command, if requested  | `pnpm start`                               |
 
 The launcher is present in both the repository root and the output folder. It resolves the generated server relative to its own location, sets `NODE_ENV=production`, binds the web server to `0.0.0.0`, and honors `PORT` (default `3000`). It emits startup logs and a clear error for a missing artifact or a runtime other than Node 24.
+
+The published output also preserves the standard Next.js adapter layout: `dist/hostinger/standalone/server.js` and `dist/hostinger/static`. The standalone launcher resolves the monorepo's actual server at `standalone/apps/web/server.js`; the assets also exist under `standalone/apps/web/.next/static` for direct Node.js startup. The Next.js preset selects its own entry and may ignore the manually entered `server.js` setting.
+
+If the build log prints `Hostinger web output` and `Build completed` before `Next.js build produced no standalone server or static output`, compilation and project packaging succeeded. That error comes from the host's framework output processing, so verify the saved output directory is `dist/hostinger` and inspect its `standalone` and `static` directories rather than changing SWC bindings.
 
 Changing `.nvmrc`, `.node-version`, or `engines` does not override an existing Node.js 22 selection saved in Hostinger. Change the version in Hostinger's redeployment settings. Source metadata helps discovery but cannot modify saved hosting settings, root/output fields, or the selected entry file.
 
