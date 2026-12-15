@@ -2,6 +2,7 @@ node_modules
 .pnpm-store
 .data
 .env*
+deployment/env/*.env
 **/.next
 **/dist
 **/generated

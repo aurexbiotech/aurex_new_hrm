@@ -1,5 +1,7 @@
 # Hostinger web runtime
 
+For a fresh rollout of all services, follow the [deployment sequence](../deployment/README.md). This page describes only the Hostinger web process.
+
 The repository root is a pnpm workspace, not the Next.js application directory. The root now declares `main: server.js` and `start: node server.js`. The existing `pnpm run build` command builds the workspace with Webpack and packages the Next.js standalone server plus browser assets into `dist/hostinger`.
 
 ## Set these values in the existing Hostinger deployment

@@ -1,5 +1,7 @@
 # Deployment and operation notes
 
+For the selected rollout (Hostinger web plus separately hosted API, worker and database), start with the [fresh deployment guide](../deployment/README.md) and its service-specific environment templates. The AWS target below describes infrastructure responsibilities; it does not mean those resources have been provisioned.
+
 ## Environment configuration
 
 Start from `.env.example`. `DATABASE_URL`, `SESSION_KEY` and identity/storage/queue settings are server-only. Generate independent secrets per environment. Keep `.env`, `.data`, scanner files, credentials and database backups out of version control.

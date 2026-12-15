@@ -72,6 +72,8 @@ See [phase status](docs/phase-status.md) for implemented versus outstanding requ
 
 ## Deployment boundary
 
+For a fresh rollout with **Hostinger web and separately hosted API, worker and PostgreSQL**, follow the [deployment sequence and environment templates](deployment/README.md). Validate each service with `pnpm check:deploy web|api|worker`, use `pnpm db:deploy` for production migrations, and use `pnpm start:api` / `pnpm start:worker` for compiled backend processes.
+
 For Hostinger's web process, use the [Hostinger runtime settings](docs/hostinger.md). `pnpm run build` now also produces `dist/hostinger`, with `server.js` and the browser assets included. `pnpm start` starts the web process only. Select Node.js 24.x in the hosting panel; source metadata does not override a saved Node.js 22 choice.
 
 The Dockerfile defines `services` and `web` targets. The services image runs either API, worker or the migration job through its task command. The web target uses the Next.js standalone build. GitHub Actions defines validation and image-build gates; it does not provision resources or deploy anything.

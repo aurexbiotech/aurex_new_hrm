@@ -34,6 +34,7 @@ jobs:
       - run: pnpm db:generate
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm test:deploy
       - run: pnpm test:integration
       - run: pnpm build
       - run: pnpm test:web-start
