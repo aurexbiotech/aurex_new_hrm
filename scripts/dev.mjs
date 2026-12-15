@@ -22,11 +22,15 @@ const children = [
     stdio: 'inherit',
     env: process.env,
   }),
-  spawn(process.execPath, [nextCli, 'dev', '--hostname', '127.0.0.1', '--port', webPort], {
-    cwd: 'apps/web',
-    stdio: 'inherit',
-    env: process.env,
-  }),
+  spawn(
+    process.execPath,
+    [nextCli, 'dev', '--webpack', '--hostname', '127.0.0.1', '--port', webPort],
+    {
+      cwd: 'apps/web',
+      stdio: 'inherit',
+      env: process.env,
+    },
+  ),
 ];
 let closing = false;
 async function close(code = 0) {

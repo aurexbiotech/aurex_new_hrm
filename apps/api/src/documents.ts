@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Controller,
   Get,
   Headers,
@@ -65,6 +66,10 @@ export class DocumentsController {
     @Headers('idempotency-key') key: string,
     @Req() req: AuthRequest,
   ) {
+    if (process.env.UPLOADS_ENABLED === 'false')
+      throw new ConflictException(
+        'Document uploads are unavailable until file scanning is configured.',
+      );
     if (!file || !allowed.includes(file.mimetype) || detectedMime(file.buffer) !== file.mimetype)
       throw new BadRequestException('Upload a valid PDF, PNG or JPEG, at most 5 MB.');
     const objectKey = randomUUID();

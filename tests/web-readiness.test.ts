@@ -6,7 +6,7 @@ const configured = {
   AUTH_MODE: 'cognito',
   APP_ORIGIN: 'https://web.fixture.invalid',
   API_URL: 'https://api.fixture.invalid',
-  DATABASE_URL: 'postgresql://fixture:private-password@db.internal/aurex',
+  DATABASE_URL: 'mysql://fixture:private-password@db.internal/aurex',
   SESSION_KEY: 'a'.repeat(64),
   COGNITO_CLIENT_ID: 'fixture',
   COGNITO_ISSUER: 'https://identity.fixture.invalid/pool',

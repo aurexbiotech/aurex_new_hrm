@@ -1,5 +1,6 @@
 import { database } from '@aurex/db';
 import { webReadiness } from '@/lib/deployment-status';
+import { apiFetch } from '@/lib/api-fetch';
 
 export const dynamic = 'force-dynamic';
 export async function GET() {
@@ -7,7 +8,7 @@ export async function GET() {
     // Confirms the session table exists and the web identity has read access.
     database: () => database().webSession.findFirst({ select: { id: true } }),
     api: async () => {
-      const response = await fetch(`${process.env.API_URL}/api/v1/health/ready`, {
+      const response = await apiFetch('health/ready', {
         cache: 'no-store',
         signal: AbortSignal.timeout(4000),
       });

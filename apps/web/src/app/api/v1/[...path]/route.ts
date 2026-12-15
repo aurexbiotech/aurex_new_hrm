@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sessionToken } from '@/lib/session';
 import { sameOrigin, rejectedOrigin } from '@/lib/http';
+import { apiFetch } from '@/lib/api-fetch';
 const allowed =
   /^(me|workspace|audit|roles|jobs(?:\/[a-f0-9-]+\/retry)?|users(?:\/[a-f0-9-]+)?|masters(?:\/[a-z]+)(?:\/[a-f0-9-]+)?(?:\/(?:submit|review))?|purchase-orders(?:\/[a-f0-9-]+\/(?:approve|receive))?|inventory|documents(?:\/[a-f0-9-]+\/download)?)$/;
 async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
@@ -35,7 +36,7 @@ async function proxy(req: NextRequest, { params }: { params: Promise<{ path: str
     }
     body = new Uint8Array(Buffer.concat(chunks)).buffer;
   }
-  const response = await fetch(`${process.env.API_URL}/api/v1/${path}${req.nextUrl.search}`, {
+  const response = await apiFetch(`${path}${req.nextUrl.search}`, {
     method: req.method,
     headers,
     body,

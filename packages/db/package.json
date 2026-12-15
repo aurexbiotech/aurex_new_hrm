@@ -10,11 +10,10 @@
     "seed": "tsx src/seed.ts"
   },
   "dependencies": {
-    "@prisma/client": "7.10.1",
-    "@prisma/adapter-pg": "7.10.1",
-    "@aurex/domain": "workspace:*",
     "@aurex/contracts": "workspace:*",
-    "pg": "^8.16.0"
+    "@aurex/domain": "workspace:*",
+    "@prisma/adapter-mariadb": "7.10.1",
+    "@prisma/client": "7.10.1"
   },
   "devDependencies": {
     "prisma": "7.10.1"

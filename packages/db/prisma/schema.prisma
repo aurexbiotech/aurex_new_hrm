@@ -5,20 +5,20 @@ generator client {
   importFileExtension = "ts"
 }
 datasource db {
-  provider = "postgresql"
+  provider = "mysql"
 }
 
 model Organization {
-  id String @id @default(uuid()) @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
   name String
   createdAt DateTime @default(now())
   users User[]
 }
 model User {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   organization Organization @relation(fields:[orgId], references:[id])
-  email String @unique
+  email String @db.VarChar(254) @unique
   name String
   subject String? @unique
   passwordHash String?
@@ -29,32 +29,32 @@ model User {
   @@index([orgId,active])
 }
 model Role {
-  id String @id @default(uuid()) @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
   code String @unique
   name String
-  permissions String[]
+  permissions Json
   users UserRole[]
 }
 model UserRole {
-  userId String @db.Uuid
-  roleId String @db.Uuid
+  userId String @db.Char(36)
+  roleId String @db.Char(36)
   user User @relation(fields:[userId],references:[id],onDelete:Cascade)
   role Role @relation(fields:[roleId],references:[id])
   @@id([userId,roleId])
 }
 model WebSession {
   id String @id
-  userId String? @db.Uuid
-  encryptedToken String
+  userId String? @db.Char(36)
+  encryptedToken String @db.Text
   expiresAt DateTime
   createdAt DateTime @default(now())
   @@index([expiresAt])
 }
 model Department {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   name String
-  description String @default("")
+  description String @db.Text @default("")
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -62,13 +62,13 @@ model Department {
   @@index([orgId,createdAt])
 }
 model Employee {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   name String
-  email String
-  departmentId String @db.Uuid
+  email String @db.VarChar(254)
+  departmentId String @db.Char(36)
   territory String @default("")
-  responsibilities String @default("")
+  responsibilities String @db.Text @default("")
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -76,11 +76,11 @@ model Employee {
   @@index([orgId,departmentId])
 }
 model Location {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   name String
   code String
-  address String @default("")
+  address String @db.Text @default("")
   version Int @default(1)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -88,18 +88,18 @@ model Location {
   @@index([orgId,createdAt])
 }
 model Vendor {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   name String
   type String
   country String
-  email String @default("")
+  email String @db.VarChar(254) @default("")
   phone String @default("")
-  address String @default("")
+  address String @db.Text @default("")
   paymentTerms String @default("")
   status String @default("DRAFT")
-  createdBy String @db.Uuid
-  submittedBy String? @db.Uuid
+  createdBy String @db.Char(36)
+  submittedBy String? @db.Char(36)
   reviewReason String?
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -108,8 +108,8 @@ model Vendor {
   @@index([orgId,status])
 }
 model Product {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   name String
   sku String
   category String
@@ -124,12 +124,12 @@ model Product {
   @@index([orgId,category])
 }
 model Customer {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   name String
-  email String @default("")
+  email String @db.VarChar(254) @default("")
   phone String @default("")
-  address String @default("")
+  address String @db.Text @default("")
   isDistributor Boolean @default(false)
   version Int @default(1)
   createdAt DateTime @default(now())
@@ -138,9 +138,9 @@ model Customer {
   @@index([orgId,createdAt])
 }
 model AuditEvent {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
-  actorId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
+  actorId String @db.Char(36)
   action String
   entityType String
   entityId String
@@ -150,9 +150,9 @@ model AuditEvent {
   @@index([orgId,createdAt])
 }
 model IdempotencyKey {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
-  actorId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
+  actorId String @db.Char(36)
   key String
   requestHash String
   response Json
@@ -160,33 +160,33 @@ model IdempotencyKey {
   @@unique([orgId,actorId,key])
 }
 model OutboxEvent {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   type String
   payload Json
   attempts Int @default(0)
   availableAt DateTime @default(now())
   processedAt DateTime?
-  lastError String?
+  lastError String? @db.Text
   createdAt DateTime @default(now())
   @@index([processedAt,availableAt])
 }
 model ProcessedEvent {
-  id String @id @db.Uuid
+  id String @id @db.Char(36)
   processedAt DateTime @default(now())
 }
 model Notification {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
-  eventId String @unique @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
+  eventId String @unique @db.Char(36)
   message String
   createdAt DateTime @default(now())
   @@index([orgId,createdAt])
 }
 model Document {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
-  ownerId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
+  ownerId String @db.Char(36)
   entityType String
   entityId String
   filename String
@@ -194,21 +194,21 @@ model Document {
   size Int
   objectKey String @unique
   status String @default("QUARANTINED")
-  scanError String?
+  scanError String? @db.Text
   createdAt DateTime @default(now())
   @@index([orgId,ownerId,createdAt])
 }
 model PurchaseOrder {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
   number String
-  vendorId String @db.Uuid
-  locationId String @db.Uuid
+  vendorId String @db.Char(36)
+  locationId String @db.Char(36)
   currency String @default("INR")
   status String @default("DRAFT")
-  notes String @default("")
-  createdBy String @db.Uuid
-  approvedBy String? @db.Uuid
+  notes String @db.Text @default("")
+  createdBy String @db.Char(36)
+  approvedBy String? @db.Char(36)
   version Int @default(1)
   lines PurchaseLine[]
   createdAt DateTime @default(now())
@@ -217,39 +217,52 @@ model PurchaseOrder {
   @@index([orgId,createdAt])
 }
 model PurchaseLine {
-  id String @id @default(uuid()) @db.Uuid
-  orderId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orderId String @db.Char(36)
   order PurchaseOrder @relation(fields:[orderId],references:[id])
-  productId String @db.Uuid
+  productId String @db.Char(36)
   quantity Decimal @db.Decimal(18,3)
   received Decimal @default(0) @db.Decimal(18,3)
   unitPrice Decimal @db.Decimal(18,2)
 }
 model StockMovement {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
-  productId String @db.Uuid
-  locationId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
+  productId String @db.Char(36)
+  locationId String @db.Char(36)
   quantity Decimal @db.Decimal(18,3)
   reference String
   serial String?
   batch String?
   expiry DateTime?
-  actorId String @db.Uuid
+  actorId String @db.Char(36)
   createdAt DateTime @default(now())
   @@index([orgId,productId,locationId])
 }
 model StockSerial {
-  id String @id @default(uuid()) @db.Uuid
-  orgId String @db.Uuid
-  productId String @db.Uuid
+  id String @id @default(uuid()) @db.Char(36)
+  orgId String @db.Char(36)
+  productId String @db.Char(36)
   serial String
-  movementId String @unique @db.Uuid
+  movementId String @unique @db.Char(36)
   @@unique([orgId,productId,serial])
 }
 model NumberSequence {
-  orgId String @db.Uuid
+  orgId String @db.Char(36)
   kind String
   value Int @default(0)
   @@id([orgId,kind])
+}
+
+model AppLock {
+  key String @id @db.Char(64)
+  createdAt DateTime @default(now())
+}
+
+model JobState {
+  id String @id @db.VarChar(64)
+  leaseUntil DateTime?
+  lastRun DateTime?
+  processed Int @default(0)
+  failed Int @default(0)
 }

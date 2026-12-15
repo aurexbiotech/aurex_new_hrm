@@ -10,7 +10,7 @@ if (!existsSync('.env')) {
   const password = randomBytes(24).toString('hex');
   await writeFile(
     '.env',
-    `NODE_ENV=development\nAUTH_MODE=local\nAPI_HOST=127.0.0.1\nAPI_PORT=4000\nAPI_URL=http://127.0.0.1:4000\nAPP_ORIGIN=http://127.0.0.1:3000\nDATABASE_URL=postgresql://aurex:${password}@127.0.0.1:54329/aurex\nLOCAL_JWT_SECRET=${randomBytes(32).toString('hex')}\nSESSION_KEY=${randomBytes(32).toString('hex')}\nDATA_DIR=${resolve('.data').replaceAll('\\', '/')}\nQUEUE_MODE=database\nSTORAGE_MODE=local\nCLAMAV_HOST=127.0.0.1\nCLAMAV_PORT=3310\nAWS_REGION=ap-south-1\n`,
+    `NODE_ENV=development\nAUTH_MODE=local\nAPI_HOST=127.0.0.1\nAPI_PORT=4000\nAPI_URL=http://127.0.0.1:4000\nAPP_ORIGIN=http://127.0.0.1:3000\nDATABASE_URL=mysql://aurex:${password}@127.0.0.1:3306/aurex\nLOCAL_JWT_SECRET=${randomBytes(32).toString('hex')}\nSESSION_KEY=${randomBytes(32).toString('hex')}\nDATA_DIR=${resolve('.data').replaceAll('\\', '/')}\nQUEUE_MODE=database\nSTORAGE_MODE=local\nCLAMAV_HOST=127.0.0.1\nCLAMAV_PORT=3310\nAWS_REGION=ap-south-1\n`,
     { mode: 0o600, flag: 'wx' },
   );
 }

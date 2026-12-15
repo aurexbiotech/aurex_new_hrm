@@ -10,18 +10,17 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
-      postgres:
-        image: postgres:17
+      mysql:
+        image: mysql:8.4
         env:
-          POSTGRES_USER: aurex
-          POSTGRES_PASSWORD: isolated-ci-password
-          POSTGRES_DB: aurex
-        ports: [5432:5432]
+          MYSQL_ROOT_PASSWORD: isolated-ci-password
+          MYSQL_DATABASE: aurex
+        ports: [3306:3306]
         options: >-
-          --health-cmd "pg_isready -U aurex -d aurex"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -pisolated-ci-password"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
-      DATABASE_URL: postgresql://aurex:isolated-ci-password@127.0.0.1:5432/aurex
+      DATABASE_URL: mysql://root:isolated-ci-password@127.0.0.1:3306/aurex
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +38,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test:web-start
       - run: pnpm test:built
-      - run: pnpm test:vps
+      - run: pnpm test:hostinger
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
       - name: Build deployment images

@@ -77,7 +77,15 @@ export class Identity {
         name: user.name,
         email: user.email,
         roles: user.roles.map((x) => x.role.code),
-        permissions: [...new Set(user.roles.flatMap((x) => x.role.permissions))],
+        permissions: [
+          ...new Set(
+            user.roles.flatMap((x) =>
+              Array.isArray(x.role.permissions)
+                ? x.role.permissions.filter((p): p is string => typeof p === 'string')
+                : [],
+            ),
+          ),
+        ],
       };
     } catch {
       throw new UnauthorizedException('Your session expired or this account is unavailable.');

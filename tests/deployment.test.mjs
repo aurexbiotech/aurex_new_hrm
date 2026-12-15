@@ -6,7 +6,7 @@ const fixture = {
   NODE_ENV: 'production',
   AUTH_MODE: 'cognito',
   SESSION_KEY: 'a'.repeat(64),
-  DATABASE_URL: 'postgresql://fixture:fixture@db.internal:5432/aurex',
+  DATABASE_URL: 'mysql://fixture:fixture@db.internal:3306/aurex',
   APP_ORIGIN: 'https://web.fixture.invalid',
   API_URL: 'https://api.fixture.invalid',
   COGNITO_ISSUER: 'https://identity.fixture.invalid/pool',
@@ -57,4 +57,27 @@ test('production migration refuses missing configuration before running Prisma',
     assert.ok(!result.stdout.includes('Datasource'));
     assert.ok(!result.stderr.includes(fixture.DATABASE_URL));
   }
+});
+
+test('managed Hostinger needs no external API or Cognito but requires independent cron authentication', () => {
+  const managed = {
+    DEPLOYMENT_PROFILE: 'hostinger',
+    AUTH_MODE: 'password',
+    API_URL: '',
+    COGNITO_DOMAIN: '',
+    COGNITO_ISSUER: '',
+    COGNITO_CLIENT_ID: '',
+    JWT_SECRET: 'b'.repeat(64),
+    CRON_SECRET: 'c'.repeat(64),
+    STORAGE_MODE: 'local',
+    QUEUE_MODE: 'database',
+    DATA_DIR: process.cwd(),
+    UPLOADS_ENABLED: 'false',
+    CLAMAV_HOST: '',
+    API_HOST: '',
+    API_PORT: '',
+  };
+  for (const service of ['web', 'api', 'worker']) assert.equal(check(service, managed).status, 0);
+  assert.equal(check('web', { ...managed, CRON_SECRET: '' }).status, 1);
+  assert.equal(check('web', { ...managed, CRON_SECRET: fixture.SESSION_KEY }).status, 1);
 });

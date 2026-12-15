@@ -135,7 +135,7 @@ export class PurchasingController {
       input,
       req.requestId,
       async (tx) => {
-        await tx.$queryRaw`SELECT id FROM "PurchaseOrder" WHERE id=${id}::uuid AND "orgId"=${req.actor.orgId}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM PurchaseOrder WHERE id=${id} AND orgId=${req.actor.orgId} FOR UPDATE`;
         const order = await tx.purchaseOrder.findFirst({
           where: { id, orgId: req.actor.orgId },
           include: { lines: true },

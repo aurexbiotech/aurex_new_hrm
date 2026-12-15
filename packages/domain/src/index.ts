@@ -47,8 +47,8 @@ export function assertRuntime(env: NodeJS.ProcessEnv) {
   if (env.NODE_ENV === 'production' && env.AUTH_MODE === 'local')
     throw new Error('Local authentication is forbidden in production.');
   if (env.AUTH_MODE === 'password') {
-    if (env.DEPLOYMENT_PROFILE !== 'single-node')
-      throw new Error('Password authentication requires DEPLOYMENT_PROFILE=single-node.');
+    if (!['single-node', 'hostinger'].includes(env.DEPLOYMENT_PROFILE ?? ''))
+      throw new Error('Password authentication requires a supported deployment profile.');
     if (!/^[a-f0-9]{64}$/i.test(env.JWT_SECRET ?? ''))
       throw new Error('JWT_SECRET must be a 32-byte hex key.');
     if (env.JWT_SECRET === env.SESSION_KEY)
@@ -61,6 +61,26 @@ export function assertRuntime(env: NodeJS.ProcessEnv) {
   if (env.NODE_ENV === 'production') {
     if (!env.APP_ORIGIN?.startsWith('https://'))
       throw new Error('Production APP_ORIGIN must use HTTPS.');
+    if (env.DEPLOYMENT_PROFILE === 'hostinger') {
+      if (
+        !/^[a-f0-9]{64}$/i.test(env.CRON_SECRET ?? '') ||
+        [env.SESSION_KEY, env.JWT_SECRET].includes(env.CRON_SECRET)
+      )
+        throw new Error('CRON_SECRET must be an independent 32-byte hex key.');
+      if (
+        env.AUTH_MODE !== 'password' ||
+        env.STORAGE_MODE !== 'local' ||
+        env.QUEUE_MODE !== 'database'
+      )
+        throw new Error(
+          'Hostinger requires password authentication, local private storage and a database queue.',
+        );
+      if (!env.DATA_DIR || !isAbsolute(env.DATA_DIR))
+        throw new Error('An absolute private DATA_DIR is required.');
+      if (env.UPLOADS_ENABLED !== 'false' && !env.CLAMAV_HOST)
+        throw new Error('Configure a scanner before enabling uploads.');
+      return;
+    }
     if (env.DEPLOYMENT_PROFILE === 'single-node') {
       if (
         env.AUTH_MODE !== 'password' ||
@@ -85,7 +105,8 @@ export function assertRuntime(env: NodeJS.ProcessEnv) {
 export function passwordLoginEnabled(env: NodeJS.ProcessEnv) {
   return (
     (env.AUTH_MODE === 'local' && env.NODE_ENV !== 'production') ||
-    (env.AUTH_MODE === 'password' && env.DEPLOYMENT_PROFILE === 'single-node')
+    (env.AUTH_MODE === 'password' &&
+      ['single-node', 'hostinger'].includes(env.DEPLOYMENT_PROFILE ?? ''))
   );
 }
 

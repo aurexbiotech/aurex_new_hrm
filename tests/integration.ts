@@ -195,7 +195,7 @@ try {
   });
   await check('database rejects invalid stock and immutable audit changes', async () => {
     await assert.rejects(
-      db.$executeRaw`UPDATE "PurchaseLine" SET received=quantity+1 WHERE id=${order.lines[0].id}::uuid`,
+      db.$executeRaw`UPDATE PurchaseLine SET received=quantity+1 WHERE id=${order.lines[0].id}`,
     );
     const event = await db.auditEvent.findFirstOrThrow();
     await assert.rejects(

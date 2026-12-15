@@ -27,7 +27,7 @@ describe('credential and session controls', () => {
   it('refuses unsafe production configuration', () => {
     expect(() =>
       assertRuntime({
-        DATABASE_URL: 'postgres://example',
+        DATABASE_URL: 'mysql://example',
         SESSION_KEY: 'a'.repeat(64),
         AUTH_MODE: 'local',
         LOCAL_JWT_SECRET: 'b'.repeat(64),
@@ -38,7 +38,7 @@ describe('credential and session controls', () => {
   it('requires the production storage and queue adapters', () => {
     expect(() =>
       assertRuntime({
-        DATABASE_URL: 'postgres://example',
+        DATABASE_URL: 'mysql://example',
         SESSION_KEY: 'a'.repeat(64),
         AUTH_MODE: 'cognito',
         COGNITO_ISSUER: 'https://example',

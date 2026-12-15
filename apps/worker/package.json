@@ -3,6 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/cron-types.d.ts",
+      "default": "./dist/cron.js"
+    }
+  },
   "scripts": {
     "dev": "tsx src/main.ts",
     "build": "tsup",

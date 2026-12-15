@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Controller, Get, Module, Req } from '@nestjs/common';
 import { NestFactory, APP_GUARD } from '@nestjs/core';
+import { ExpressAdapter } from '@nestjs/platform-express';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -70,7 +71,7 @@ class PlatformController {
 export class AppModule {}
 export async function createApp(logging = true) {
   assertRuntime(process.env);
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create(AppModule, new ExpressAdapter(), {
     logger: logging ? ['error', 'warn', 'log'] : false,
   });
   app.use(helmet());

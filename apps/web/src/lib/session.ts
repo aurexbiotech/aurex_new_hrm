@@ -5,6 +5,7 @@ import { database } from '@aurex/db';
 import { digest, seal, unseal } from '@aurex/domain';
 import type { Actor } from '@aurex/contracts';
 import { redirect } from 'next/navigation';
+import { apiFetch } from './api-fetch';
 export const cookieName = 'aurex_session';
 export async function sessionToken() {
   const value = (await cookies()).get(cookieName)?.value;
@@ -43,7 +44,7 @@ export async function removeSession() {
 export async function serverApi<T>(path: string): Promise<T> {
   const token = await sessionToken();
   if (!token) redirect('/login');
-  const response = await fetch(`${process.env.API_URL}/api/v1/${path}`, {
+  const response = await apiFetch(path, {
     headers: { Authorization: `Bearer ${token}` },
     cache: 'no-store',
   });

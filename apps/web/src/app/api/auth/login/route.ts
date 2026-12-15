@@ -3,6 +3,7 @@ import { saveSession, removeSession } from '@/lib/session';
 import { sameOrigin, rejectedOrigin } from '@/lib/http';
 import { loginSchema } from '@aurex/contracts';
 import { passwordLoginEnabled } from '@aurex/domain';
+import { apiFetch } from '@/lib/api-fetch';
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return rejectedOrigin();
   if (!passwordLoginEnabled(process.env))
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   const input = loginSchema.safeParse(payload);
   if (!input.success)
     return NextResponse.json({ message: 'Enter a valid email and password.' }, { status: 400 });
-  const response = await fetch(`${process.env.API_URL}/api/v1/auth/login`, {
+  const response = await apiFetch('auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input.data),
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
       { message: body.message ?? 'Sign-in failed.' },
       { status: response.status },
     );
-  const identity = await fetch(`${process.env.API_URL}/api/v1/me`, {
+  const identity = await apiFetch('me', {
     headers: { Authorization: `Bearer ${body.accessToken}` },
     cache: 'no-store',
   });

@@ -1,10 +1,13 @@
-import { createDb } from './index.ts';
+import { createDb, lock, Prisma } from './index.ts';
 import { hashPassword, assertRuntime } from '@aurex/domain';
 import { permissions, loginSchema } from '@aurex/contracts';
 
 assertRuntime(process.env);
-if (process.env.NODE_ENV !== 'production' || process.env.DEPLOYMENT_PROFILE !== 'single-node')
-  throw new Error('Administrator bootstrap is for single-node production only.');
+if (
+  process.env.NODE_ENV !== 'production' ||
+  !['single-node', 'hostinger'].includes(process.env.DEPLOYMENT_PROFILE ?? '')
+)
+  throw new Error('Administrator bootstrap requires a production password deployment profile.');
 const input = loginSchema.safeParse({
   email: process.env.ADMIN_EMAIL,
   password: process.env.BOOTSTRAP_ADMIN_PASSWORD,
@@ -14,7 +17,7 @@ if (!input.success || input.data.password.length < 14)
 const db = createDb();
 try {
   await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended('aurex:initial-admin',0))`;
+    await lock(tx, 'aurex:initial-admin');
     if (await tx.user.count()) {
       console.log('Administrator bootstrap skipped: accounts already exist.');
       return;

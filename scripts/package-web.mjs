@@ -15,6 +15,7 @@ import {
 } from 'node:fs/promises';
 import { basename, dirname, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { packageServices } from './package-services.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const standalone = resolve(root, 'apps/web/.next/standalone');
@@ -95,6 +96,9 @@ try {
 
 await copyFile(resolve(root, 'server.js'), resolve(temporary, 'server.js'));
 await copyFile(resolve(root, 'server.js'), resolve(runtime, 'server.js'));
+await copyFile(resolve(root, 'cron.js'), resolve(runtime, 'cron.js'));
+await copyFile(resolve(root, 'cron.js'), resolve(temporary, 'cron.js'));
+await packageServices(root, runtime, resolve(output, 'standalone'));
 const metadata = JSON.parse(await readFile(resolve(runtime, 'package.json'), 'utf8'));
 metadata.main = 'server.js';
 metadata.type = 'module';

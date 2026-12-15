@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
-import { Prisma, database, type Transaction } from '@aurex/db';
+import { Prisma, database, lock, type Transaction } from '@aurex/db';
 import { digest } from '@aurex/domain';
 import type { Actor } from '@aurex/contracts';
 import type { z } from 'zod';
@@ -81,7 +81,7 @@ export class Mutations {
     const db = database();
     return db.$transaction(
       async (tx) => {
-        await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${actor.orgId + ':' + actor.id + ':' + key},0))`;
+        await lock(tx, actor.orgId + ':' + actor.id + ':' + key);
         const existing = await tx.idempotencyKey.findUnique({
           where: { orgId_actorId_key: { orgId: actor.orgId, actorId: actor.id, key } },
         });
@@ -117,7 +117,7 @@ export class Mutations {
         });
         return response;
       },
-      { timeout: 15000 },
+      { timeout: 15000, isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
     );
   }
 }

@@ -11,7 +11,7 @@ allowBuilds:
   prisma: true
   esbuild: true
   sharp: true
-  '@embedded-postgres/windows-x64': true
-  '@embedded-postgres/linux-x64': true
-  '@embedded-postgres/darwin-arm64': true
-  '@embedded-postgres/darwin-x64': true
+  '@embedded-postgres/darwin-arm64': set this to true or false
+  '@embedded-postgres/darwin-x64': set this to true or false
+  '@embedded-postgres/linux-x64': set this to true or false
+  '@embedded-postgres/windows-x64': set this to true or false

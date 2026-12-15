@@ -9,7 +9,7 @@ export function run(args, options = {}) {
     );
   });
 }
-export const prismaCli = 'packages/db/node_modules/prisma/build/index.js';
+export const prismaCli = 'packages/db/node_modules/prisma/build/cli.js';
 export const tsxCli = 'node_modules/tsx/dist/cli.mjs';
 export const nextCli = resolve('apps/web/node_modules/next/dist/bin/next');
 export async function prepareDatabase() {

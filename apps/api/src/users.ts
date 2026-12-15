@@ -13,7 +13,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { z } from 'zod';
-import { database } from '@aurex/db';
+import { database, lock } from '@aurex/db';
 import { hashPassword } from '@aurex/domain';
 import { Permit } from './auth.ts';
 import { Mutations, parse, type AuthRequest } from './core.ts';
@@ -99,7 +99,7 @@ export class UsersController {
       data,
       req.requestId,
       async (tx) => {
-        await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${req.actor.orgId + ':administrators'},0))`;
+        await lock(tx, req.actor.orgId + ':administrators');
         const user = await tx.user.findFirst({ where: { id, orgId: req.actor.orgId } });
         if (!user) throw new NotFoundException('User not found.');
         if (id === req.actor.id && (!data.active || !data.roles.includes('admin')))

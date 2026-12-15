@@ -11,7 +11,7 @@ const fixture = {
   NODE_ENV: 'production',
   DEPLOYMENT_PROFILE: 'single-node',
   AUTH_MODE: 'password',
-  DATABASE_URL: 'postgresql://fixture:fixture@postgres/aurex',
+  DATABASE_URL: 'mysql://fixture:fixture@postgres/aurex',
   SESSION_KEY: 'a'.repeat(64),
   JWT_SECRET: 'b'.repeat(64),
   APP_ORIGIN: 'https://vps.fixture.invalid',
@@ -31,7 +31,7 @@ describe('single-node production policy', () => {
   it('does not enable development auth or password auth outside the selected profile', () => {
     expect(() => assertRuntime({ ...fixture, AUTH_MODE: 'local' })).toThrow(/forbidden/);
     expect(() => assertRuntime({ ...fixture, DEPLOYMENT_PROFILE: undefined })).toThrow(
-      /single-node/,
+      /profile/,
     );
     expect(passwordLoginEnabled({ ...fixture, DEPLOYMENT_PROFILE: undefined })).toBe(false);
   });

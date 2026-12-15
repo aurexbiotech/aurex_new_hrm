@@ -61,7 +61,7 @@ export class MastersController {
     const model = masterTable(database(), kind);
     const where = {
       orgId: req.actor.orgId,
-      ...(search ? { name: { contains: search, mode: 'insensitive' } } : {}),
+      ...(search ? { name: { contains: search } } : {}),
     };
     const [items, total] = await Promise.all([
       model.findMany({ where, orderBy: { createdAt: 'desc' }, take: 25, skip: (page - 1) * 25 }),

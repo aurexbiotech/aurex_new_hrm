@@ -15,7 +15,7 @@ USER node
 EXPOSE 4000
 CMD ["node", "apps/api/dist/main.js"]
 # Worker task command: node apps/worker/dist/main.js
-# Migration task command: node packages/db/node_modules/prisma/build/index.js migrate deploy --config packages/db/prisma.config.ts
+# Migration task command: node scripts/deploy-database.mjs
 
 FROM node:24-bookworm-slim AS web
 WORKDIR /app

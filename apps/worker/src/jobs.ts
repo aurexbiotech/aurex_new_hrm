@@ -7,7 +7,7 @@ import {
   PutObjectCommand,
   DeleteObjectCommand,
 } from '@aws-sdk/client-s3';
-import { database, type Prisma } from '@aurex/db';
+import { database, lock, Prisma } from '@aurex/db';
 
 export async function scanBuffer(bytes: Buffer): Promise<'CLEAN' | 'REJECTED'> {
   return new Promise((resolveScan, reject) => {
@@ -122,7 +122,7 @@ export async function processEvent(
     }
   }
   await db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtextextended(${event.id},0))`;
+    await lock(tx, event.id);
     if (await tx.processedEvent.findUnique({ where: { id: event.id } })) return;
     await tx.notification.create({
       data: {
@@ -138,10 +138,28 @@ export async function processEvent(
   });
 }
 export async function claimEvents(limit = 5) {
-  return database().$queryRaw<
-    { id: string; orgId: string; type: string; payload: Prisma.JsonValue; attempts: number }[]
-  >`
-    UPDATE "OutboxEvent" SET "availableAt"=NOW()+INTERVAL '5 minutes',"attempts"="attempts"+1
-    WHERE id IN (SELECT id FROM "OutboxEvent" WHERE "processedAt" IS NULL AND "availableAt"<=NOW() AND attempts<5 ORDER BY "createdAt" FOR UPDATE SKIP LOCKED LIMIT ${limit})
-    RETURNING id,"orgId",type,payload,attempts`;
+  return database().$transaction(
+    async (tx) => {
+      const events = await tx.$queryRaw<
+        { id: string; orgId: string; type: string; payload: Prisma.JsonValue; attempts: number }[]
+      >`
+    SELECT id,orgId,type,payload,attempts FROM OutboxEvent
+    WHERE processedAt IS NULL AND availableAt<=NOW(3) AND attempts<5
+    ORDER BY createdAt LIMIT ${limit} FOR UPDATE SKIP LOCKED`;
+      if (events.length)
+        await tx.outboxEvent.updateMany({
+          where: { id: { in: events.map((event) => event.id) } },
+          data: {
+            attempts: { increment: 1 },
+            availableAt: new Date(Date.now() + 300000),
+          },
+        });
+      return events.map((event) => ({
+        ...event,
+        attempts: event.attempts + 1,
+        payload: typeof event.payload === 'string' ? JSON.parse(event.payload) : event.payload,
+      }));
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
 }

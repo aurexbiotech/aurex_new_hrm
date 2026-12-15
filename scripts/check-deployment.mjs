@@ -25,14 +25,15 @@ function url(key, protocols) {
 }
 if (Number(process.versions.node.split('.')[0]) !== 24) errors.push('Node.js 24.x is required.');
 if (env.NODE_ENV !== 'production') errors.push('NODE_ENV must be production.');
-const singleNode = env.DEPLOYMENT_PROFILE === 'single-node';
+const singleNode = ['single-node', 'hostinger'].includes(env.DEPLOYMENT_PROFILE ?? '');
+const hostinger = env.DEPLOYMENT_PROFILE === 'hostinger';
 if (env.AUTH_MODE !== (singleNode ? 'password' : 'cognito'))
   errors.push(singleNode ? 'AUTH_MODE must be password.' : 'AUTH_MODE must be cognito.');
 required('SESSION_KEY');
 if (!/^[a-f0-9]{64}$/i.test(env.SESSION_KEY ?? '')) {
   errors.push('SESSION_KEY must contain exactly 64 hexadecimal characters.');
 }
-url('DATABASE_URL', ['postgres:', 'postgresql:']);
+url('DATABASE_URL', ['mysql:']);
 url('APP_ORIGIN', ['https:']);
 try {
   if (new URL(env.APP_ORIGIN).origin !== env.APP_ORIGIN) {
@@ -44,11 +45,22 @@ if (!singleNode) {
   required('COGNITO_CLIENT_ID');
 }
 if (service === 'web') {
-  url('API_URL', ['https:', 'http:']);
+  if (!hostinger) url('API_URL', ['https:', 'http:']);
+  if (hostinger) {
+    try {
+      assertRuntime(env);
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
   if (!singleNode) url('COGNITO_DOMAIN', ['https:']);
 } else {
   for (const key of singleNode
-    ? ['JWT_SECRET', 'DATA_DIR', 'CLAMAV_HOST']
+    ? [
+        'JWT_SECRET',
+        'DATA_DIR',
+        ...(hostinger && env.UPLOADS_ENABLED === 'false' ? [] : ['CLAMAV_HOST']),
+      ]
     : ['AWS_REGION', 'S3_QUARANTINE_BUCKET', 'S3_CLEAN_BUCKET', 'SQS_QUEUE_URL', 'CLAMAV_HOST'])
     required(key);
   if (!singleNode) url('SQS_QUEUE_URL', ['https:']);
@@ -57,7 +69,7 @@ if (service === 'web') {
   } catch (error) {
     errors.push(error.message);
   }
-  if (service === 'api') {
+  if (service === 'api' && !hostinger) {
     required('API_HOST');
     const port = Number(env.API_PORT);
     if (!Number.isInteger(port) || port < 1 || port > 65535)
