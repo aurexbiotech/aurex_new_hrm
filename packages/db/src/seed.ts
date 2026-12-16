@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { createDb } from './index.ts';
 import { hashPassword } from '@aurex/domain';
-import { permissions } from '@aurex/contracts';
+import { operationalPermissions } from '@aurex/contracts';
 if (process.env.NODE_ENV === 'production')
   throw new Error('Development seed is forbidden in production.');
 const db = createDb();
@@ -16,16 +16,25 @@ try {
     create: { id: '11111111-1111-4111-8111-111111111111', name: 'AUREX' },
   });
   const configs = [
-    ['admin', 'Administrator', [...permissions]],
-    ['reviewer', 'Operations manager', permissions.filter((p) => p !== 'users.manage')],
+    ['admin', 'Administrator', [...operationalPermissions]],
+    [
+      'reviewer',
+      'Operations manager',
+      operationalPermissions.filter((p) => p !== 'users.manage'),
+    ],
     [
       'operator',
       'Operations specialist',
-      permissions.filter(
+      operationalPermissions.filter(
         (p) => !['users.manage', 'vendors.review', 'purchases.approve', 'audit.read'].includes(p),
       ),
     ],
     ['auditor', 'Auditor', ['workspace.read', 'masters.read', 'audit.read', 'documents.read']],
+    [
+      'director',
+      'Director',
+      ['director.read', 'workspace.read', 'masters.read', 'audit.read', 'documents.read'],
+    ],
   ] as const;
   for (const [code, name, allowed] of configs)
     await db.role.upsert({

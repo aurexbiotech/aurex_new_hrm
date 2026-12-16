@@ -1,6 +1,6 @@
 import { createDb, lock, Prisma } from './index.ts';
 import { hashPassword, assertRuntime } from '@aurex/domain';
-import { permissions, loginSchema } from '@aurex/contracts';
+import { operationalPermissions, loginSchema } from '@aurex/contracts';
 
 assertRuntime(process.env);
 if (
@@ -26,16 +26,25 @@ try {
       data: { name: process.env.ORGANIZATION_NAME || 'AUREX' },
     });
     const configs = [
-      ['admin', 'Administrator', [...permissions]],
-      ['reviewer', 'Operations manager', permissions.filter((p) => p !== 'users.manage')],
+      ['admin', 'Administrator', [...operationalPermissions]],
+      [
+        'reviewer',
+        'Operations manager',
+        operationalPermissions.filter((p) => p !== 'users.manage'),
+      ],
       [
         'operator',
         'Operations specialist',
-        permissions.filter(
+        operationalPermissions.filter(
           (p) => !['users.manage', 'vendors.review', 'purchases.approve', 'audit.read'].includes(p),
         ),
       ],
       ['auditor', 'Auditor', ['workspace.read', 'masters.read', 'audit.read', 'documents.read']],
+      [
+        'director',
+        'Director',
+        ['director.read', 'workspace.read', 'masters.read', 'audit.read', 'documents.read'],
+      ],
     ] as const;
     for (const [code, name, allowed] of configs)
       await tx.role.upsert({

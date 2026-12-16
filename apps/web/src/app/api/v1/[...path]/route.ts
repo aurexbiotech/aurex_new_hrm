@@ -3,7 +3,7 @@ import { sessionToken } from '@/lib/session';
 import { sameOrigin, rejectedOrigin } from '@/lib/http';
 import { apiFetch } from '@/lib/api-fetch';
 const allowed =
-  /^(me|workspace|audit|roles|jobs(?:\/[a-f0-9-]+\/retry)?|users(?:\/[a-f0-9-]+)?|masters(?:\/[a-z]+)(?:\/[a-f0-9-]+)?(?:\/(?:submit|review))?|purchase-orders(?:\/[a-f0-9-]+\/(?:approve|receive))?|inventory|documents(?:\/[a-f0-9-]+\/download)?)$/;
+  /^(me|workspace|audit|roles|director(?:\/[a-z-]+)?|jobs(?:\/[a-f0-9-]+\/retry)?|users(?:\/[a-f0-9-]+)?|masters(?:\/[a-z]+)(?:\/[a-f0-9-]+)?(?:\/(?:submit|review))?|purchase-orders(?:\/[a-f0-9-]+\/(?:approve|receive))?|inventory|documents(?:\/[a-f0-9-]+\/download)?)$/;
 async function proxy(req: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return rejectedOrigin();
   const path = (await params).path.join('/');

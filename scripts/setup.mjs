@@ -21,6 +21,7 @@ if (!existsSync('.data/dev-credentials.json'))
       {
         users: [
           ['owner', 'Aurex Administrator', 'admin'],
+          ['director', 'Company Director', 'director'],
           ['reviewer', 'Operations Manager', 'reviewer'],
           ['operator', 'Operations Specialist', 'operator'],
           ['auditor', 'Read-only Auditor', 'auditor'],

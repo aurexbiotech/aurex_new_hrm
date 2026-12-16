@@ -18,6 +18,7 @@ import {
 import type { Actor } from '@aurex/contracts';
 const items = [
   ['/', 'Overview', LayoutDashboard],
+  ['/director', 'Director Dashboard', ShieldCheck],
   ['/directory/vendors', 'Vendors', Building2],
   ['/directory/products', 'Product catalog', Package],
   ['/directory/customers', 'Customers', Users],
@@ -46,6 +47,7 @@ export function Shell({ actor, children }: { actor: Actor; children: React.React
           {items
             .filter(
               ([url]) =>
+                (url !== '/director' || actor.permissions.includes('director.read')) &&
                 (url !== '/audit' || actor.permissions.includes('audit.read')) &&
                 (!['/users', '/jobs'].includes(url) || actor.permissions.includes('users.manage')),
             )

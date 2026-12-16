@@ -12,8 +12,12 @@ export const permissions = [
   'audit.read',
   'documents.read',
   'documents.write',
+  'director.read',
 ] as const;
 export type Permission = (typeof permissions)[number];
+export const operationalPermissions = permissions.filter((p) => p !== 'director.read');
+export const roleCodes = ['admin', 'reviewer', 'operator', 'auditor', 'director'] as const;
+export type RoleCode = (typeof roleCodes)[number];
 export type Actor = {
   id: string;
   orgId: string;
@@ -178,3 +182,5 @@ export const moduleRoadmap = [
     description: 'Reconciled KPIs and optional AI assistance',
   },
 ] as const;
+
+export * from './director.ts';

@@ -17,12 +17,10 @@ import { database, lock } from '@aurex/db';
 import { hashPassword } from '@aurex/domain';
 import { Permit } from './auth.ts';
 import { Mutations, parse, type AuthRequest } from './core.ts';
+import { roleCodes } from '@aurex/contracts';
 const fields = {
   name: z.string().trim().min(2).max(120),
-  roles: z
-    .array(z.enum(['admin', 'reviewer', 'operator', 'auditor']))
-    .min(1)
-    .max(4),
+  roles: z.array(z.enum(roleCodes)).min(1).max(5),
   active: z.boolean(),
 };
 const createSchema = z

@@ -163,9 +163,10 @@ export function UserAdmin({ users, mode }: { users: UserRow[]; mode: string }) {
                   multiple
                   defaultValue={editing?.roles.map((r) => r.role.code) ?? ['operator']}
                   required
-                  size={4}
+                  size={5}
                 >
                   <option value="admin">Administrator</option>
+                  <option value="director">Director</option>
                   <option value="reviewer">Operations manager</option>
                   <option value="operator">Operations specialist</option>
                   <option value="auditor">Read-only auditor</option>

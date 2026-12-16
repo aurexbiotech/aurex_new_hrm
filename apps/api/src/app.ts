@@ -15,6 +15,7 @@ import { PurchasingController } from './purchasing.ts';
 import { DocumentsController } from './documents.ts';
 import { UsersController } from './users.ts';
 import { JobsController } from './jobs.ts';
+import { DirectorModule } from './director/director.module.ts';
 @Controller()
 class PlatformController {
   @Public() @Get('health/live') live() {
@@ -57,6 +58,7 @@ class PlatformController {
   }
 }
 @Module({
+  imports: [DirectorModule],
   controllers: [
     PlatformController,
     AuthController,

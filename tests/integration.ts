@@ -302,6 +302,131 @@ try {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
+  await check('director dashboard endpoint enforces director.read and computes real org-scoped summary', async () => {
+    for (const nonDirector of [owner, reviewer, auditor]) {
+      assert.equal((await get('director/overview', nonDirector)).status, 403);
+    }
+    const createdDirector = await post('users', owner, {
+      name: 'Authorized Director',
+      email: 'director.check@example.test',
+      active: true,
+      roles: ['director'],
+      password: 'director-test-password',
+    });
+    assert.equal(createdDirector.status, 201, JSON.stringify(createdDirector.body));
+    const dirLogin = await api
+      .post('/api/v1/auth/login')
+      .send({ email: 'director.check@example.test', password: 'director-test-password' });
+    assert.equal(dirLogin.status, 201);
+    const dirToken = dirLogin.body.accessToken as string;
+
+    // Create a zero-employee department and an overseas-vendor PO + foreign currency PO disclosure check
+    const emptyDept = await createMaster('departments', { name: 'Regulatory Affairs', description: '' });
+    assert.ok(emptyDept.id);
+    const meOwner = await get('me', owner);
+    await db.purchaseOrder.create({
+      data: {
+        orgId: meOwner.body.orgId,
+        number: 'PO-FX-0001',
+        vendorId: vendor.id,
+        locationId: location.id,
+        currency: 'USD',
+        status: 'APPROVED',
+        createdBy: meOwner.body.id,
+        lines: { create: [{ productId: product.id, quantity: '1', unitPrice: '500.00' }] },
+      },
+    });
+
+    // Add expiry-managed batch product with disjoint 0-30d and 31-60d lots + depleted lot (excluded)
+    const reagent = await createMaster('products', {
+      name: 'Assay Kit',
+      sku: 'RG-100',
+      category: 'REAGENT',
+      unit: 'pack',
+      tracking: 'BATCH',
+      expiryManaged: true,
+    });
+    const in15d = new Date(Date.now() + 15 * 86_400_000).toISOString().slice(0, 10) + 'T00:00:00.000Z';
+    const in45d = new Date(Date.now() + 45 * 86_400_000).toISOString().slice(0, 10) + 'T00:00:00.000Z';
+    const in10d = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10) + 'T00:00:00.000Z';
+    await db.stockMovement.createMany({
+      data: [
+        {
+          orgId: meOwner.body.orgId,
+          productId: reagent.id,
+          locationId: location.id,
+          quantity: '5',
+          reference: 'PO-TEST-BATCH-1',
+          batch: 'LOT-15D',
+          expiry: new Date(in15d),
+          actorId: meOwner.body.id,
+        },
+        {
+          orgId: meOwner.body.orgId,
+          productId: reagent.id,
+          locationId: location.id,
+          quantity: '3',
+          reference: 'PO-TEST-BATCH-2',
+          batch: 'LOT-45D',
+          expiry: new Date(in45d),
+          actorId: meOwner.body.id,
+        },
+        // Depleted batch (+2 then -2 = 0) must not trigger expiry alert
+        {
+          orgId: meOwner.body.orgId,
+          productId: reagent.id,
+          locationId: location.id,
+          quantity: '2',
+          reference: 'PO-TEST-BATCH-ZERO',
+          batch: 'LOT-DEPLETED',
+          expiry: new Date(in10d),
+          actorId: meOwner.body.id,
+        },
+        {
+          orgId: meOwner.body.orgId,
+          productId: reagent.id,
+          locationId: location.id,
+          quantity: '-2',
+          reference: 'ADJ-TEST-ZERO',
+          batch: 'LOT-DEPLETED',
+          expiry: new Date(in10d),
+          actorId: meOwner.body.id,
+        },
+      ],
+    });
+
+    const summary = await get('director/overview?preset=this_month', dirToken);
+    assert.equal(summary.status, 200, JSON.stringify(summary.body));
+    assert.equal(summary.body.finance.currency, 'INR');
+    assert.equal(Number(summary.body.finance.approvedPurchaseOrderInr), 200);
+    assert.equal(Number(summary.body.finance.receivedGoodsInr), 200);
+    assert.equal(summary.body.finance.excludedForeignCurrencyOrders.count, 1);
+    assert.deepEqual(summary.body.finance.excludedForeignCurrencyOrders.currencies, ['USD']);
+    assert.ok(summary.body.finance.purchaseTrend.length >= 1);
+    assert.equal(Number(summary.body.inventory.domesticPurchaseInr), 200);
+    assert.equal(Number(summary.body.inventory.importPurchaseInr), 0);
+    assert.equal(summary.body.inventory.stockedSkuCount, 2);
+    assert.equal(summary.body.inventory.onHandByCategoryUnit.length, 2);
+    assert.equal(summary.body.inventory.expiringBatches[0].batchCount, 1);
+    assert.equal(summary.body.inventory.expiringBatches[0].windowLabel, '0–30d');
+    assert.equal(summary.body.inventory.expiringBatches[1].batchCount, 1);
+    assert.equal(summary.body.inventory.expiringBatches[1].windowLabel, '31–60d');
+    assert.ok(
+      summary.body.employees.byDepartment.some(
+        (d: { departmentName: string; count: number }) =>
+          d.departmentName === 'Regulatory Affairs' && d.count === 0,
+      ),
+    );
+    assert.deepEqual(summary.body.expiryThresholdsDays, [30, 60, 90]);
+
+    // Empty future custom range returns 0 and empty trend
+    const future = await get('director/overview?preset=custom&from=2099-01-01&to=2099-01-31', dirToken);
+    assert.equal(future.status, 200);
+    assert.equal(Number(future.body.finance.approvedPurchaseOrderInr), 0);
+    assert.deepEqual(future.body.finance.purchaseTrend, []);
+
+    assert.equal((await get('director/overview', foreignToken!)).status, 403);
+  });
   console.log(`Integration checks passed: ${passed}`);
 } finally {
   await app.close();
