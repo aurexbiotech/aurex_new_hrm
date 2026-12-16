@@ -18,13 +18,6 @@ const db = createDb();
 try {
   await db.$transaction(async (tx) => {
     await lock(tx, 'aurex:initial-admin');
-    if (await tx.user.count()) {
-      console.log('Administrator bootstrap skipped: accounts already exist.');
-      return;
-    }
-    const org = await tx.organization.create({
-      data: { name: process.env.ORGANIZATION_NAME || 'AUREX' },
-    });
     const configs = [
       ['admin', 'Administrator', [...operationalPermissions]],
       [
@@ -52,6 +45,17 @@ try {
         update: {},
         create: { code, name, permissions: [...allowed] },
       });
+    // New built-in roles must also be installed on existing deployments. Keep
+    // existing role permissions, account assignments and passwords unchanged.
+    if (await tx.user.count()) {
+      console.log(
+        'Built-in roles verified; administrator bootstrap skipped: accounts already exist.',
+      );
+      return;
+    }
+    const org = await tx.organization.create({
+      data: { name: process.env.ORGANIZATION_NAME || 'AUREX' },
+    });
     const role = await tx.role.findUniqueOrThrow({ where: { code: 'admin' } });
     await tx.user.create({
       data: {

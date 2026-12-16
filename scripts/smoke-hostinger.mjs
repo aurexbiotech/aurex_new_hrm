@@ -39,6 +39,19 @@ const base = 'http://127.0.0.1:3013';
 try {
   await run(['scripts/deploy-database.mjs'], { env });
   await run([tsxCli, 'packages/db/src/bootstrap.ts'], { env });
+  // Simulate an installed site upgrading from before the Director role existed.
+  const upgradeFixture = await mysql.createConnection({
+    host: url.hostname,
+    port: Number(url.port || 3306),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: name,
+  });
+  try {
+    await upgradeFixture.query("DELETE FROM Role WHERE code='director'");
+  } finally {
+    await upgradeFixture.end();
+  }
   await run([tsxCli, 'packages/db/src/bootstrap.ts'], {
     env: { ...env, BOOTSTRAP_ADMIN_PASSWORD: 'different-fixture-password' },
   });
@@ -72,6 +85,18 @@ try {
       headers: { Cookie: cookie, Origin: env.APP_ORIGIN, ...options.headers },
       redirect: 'manual',
     });
+  const roles = await (await request('/api/v1/roles')).json();
+  assert.ok(
+    roles.some((role) => role.code === 'director' && role.permissions.includes('director.read')),
+    'Upgrade must install missing built-in roles even when accounts already exist.',
+  );
+  const existingAccounts = await (await request('/api/v1/users')).json();
+  assert.equal(existingAccounts.length, 1, 'Upgrade must preserve existing accounts.');
+  assert.equal(
+    (await request('/api/v1/director/overview')).status,
+    403,
+    'Installing the Director role must not grant it to existing administrators.',
+  );
   for (const path of [
     '/',
     '/directory/departments',
