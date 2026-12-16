@@ -58,12 +58,11 @@ export function DirectorSidebar({
 
   const navItems: NavEntry[] = [
     { href: '/director', label: 'Overview', icon: LayoutDashboard, visible: true },
-    { href: '/director#employees', label: 'Employees', icon: Users, badge: 'Partial', visible: true },
+    { href: '/director/employees', label: 'Employees', icon: Users, visible: true },
     {
-      href: '/director#distributors',
+      href: '/director/distributors',
       label: 'Distributors',
       icon: Network,
-      badge: 'Partial',
       visible: true,
     },
     { href: '/director#sales', label: 'Sales', icon: TrendingUp, badge: 'Pending', visible: true },

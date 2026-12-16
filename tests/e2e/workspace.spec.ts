@@ -236,10 +236,7 @@ test('director role protects /director and renders desktop and mobile views', as
     }
     throw new Error(`Director login failed with HTTP ${loginRes.status()}`);
   }
-  await expect(page.getByRole('heading', { name: /Welcome back/ })).toBeVisible();
-
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.getByRole('link', { name: 'Director Dashboard', exact: true }).click();
   await expect(page).toHaveURL(/\/director$/);
   await expect(page.getByRole('heading', { name: 'Director Dashboard' })).toBeVisible();
   await expect(page.getByText('Approved Purchase Value')).toBeVisible();
@@ -263,7 +260,26 @@ test('director role protects /director and renders desktop and mobile views', as
   );
   await page.screenshot({ path: 'test-results/director-desktop.png', fullPage: true });
 
+  // Navigate to /director/employees and verify Employee Analytics detail page
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('link', { name: 'Employees', exact: true }).click();
+  await expect(page).toHaveURL(/\/director\/employees/);
+  await expect(page.getByRole('heading', { name: 'Employee Data & Performance' })).toBeVisible();
+  await expect(page.getByText('Rohan Mehta')).toBeVisible();
+  await expect(page.getByText('Sales & Commercial').first()).toBeVisible();
+  await expect(page.getByText('Employee Performance Indicator')).toBeVisible();
+  await page.screenshot({ path: 'test-results/director-employees-desktop.png', fullPage: true });
+
+  // Navigate to /director/distributors and verify Distributor Analytics detail page
+  await page.getByRole('link', { name: 'Distributors', exact: true }).click();
+  await expect(page).toHaveURL(/\/director\/distributors/);
+  await expect(page.getByRole('heading', { name: 'Distributor Network & Activity' })).toBeVisible();
+  await expect(page.getByText(/MedTech Distributors/).first()).toBeVisible();
+  await expect(page.getByText('Distributor Payments & Pending')).toBeVisible();
+  await page.screenshot({ path: 'test-results/director-distributors-desktop.png', fullPage: true });
+
   // Tablet layout check & screenshot (768x1024)
+  await page.goto('/director?preset=last_30_days');
   await page.setViewportSize({ width: 768, height: 1024 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,

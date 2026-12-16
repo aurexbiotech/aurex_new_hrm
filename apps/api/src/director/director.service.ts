@@ -5,6 +5,9 @@ import type {
   DirectorActivityItem,
   DirectorAlertItem,
   DirectorDatePreset,
+  DirectorDetailQuery,
+  DirectorDistributorsResponse,
+  DirectorEmployeesResponse,
   DirectorOverview,
   DirectorQuery,
   InventoryUnitStock,
@@ -664,6 +667,295 @@ export class DirectorService {
       },
       alerts,
       recentActivity,
+    };
+  }
+
+  async getEmployeesAnalytics(
+    actor: Actor,
+    query: DirectorDetailQuery,
+  ): Promise<DirectorEmployeesResponse> {
+    const db = database();
+    const orgId = actor.orgId;
+    const range = resolveDirectorDateRange(query.preset, query.from, query.to);
+
+    const listWhere = {
+      orgId,
+      ...(query.departmentId ? { departmentId: query.departmentId } : {}),
+      ...(query.search
+        ? {
+            OR: [
+              { name: { contains: query.search } },
+              { email: { contains: query.search } },
+              { territory: { contains: query.search } },
+              { responsibilities: { contains: query.search } },
+            ],
+          }
+        : {}),
+    };
+
+    const [
+      org,
+      totalEmployees,
+      addedInPeriod,
+      departments,
+      deptGroups,
+      territoryGroups,
+      filteredTotal,
+      rows,
+    ] = await Promise.all([
+      db.organization.findUnique({ where: { id: orgId }, select: { name: true } }),
+      db.employee.count({ where: { orgId } }),
+      db.employee.count({ where: { orgId, createdAt: { gte: range.start, lte: range.end } } }),
+      db.department.findMany({
+        where: { orgId },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      db.employee.groupBy({
+        by: ['departmentId'],
+        where: { orgId },
+        _count: { _all: true },
+      }),
+      db.employee.groupBy({
+        by: ['territory'],
+        where: { orgId },
+        _count: { _all: true },
+      }),
+      db.employee.count({ where: listWhere }),
+      db.employee.findMany({
+        where: listWhere,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          departmentId: true,
+          territory: true,
+          responsibilities: true,
+          createdAt: true,
+        },
+        orderBy: [{ createdAt: 'desc' }, { name: 'asc' }],
+        take: query.pageSize,
+        skip: (query.page - 1) * query.pageSize,
+      }),
+    ]);
+
+    const deptMap = new Map(departments.map((d) => [d.id, d.name]));
+    const countByDept = new Map(deptGroups.map((g) => [g.departmentId, g._count._all]));
+
+    const byDepartment = departments.map((d) => ({
+      departmentId: d.id,
+      departmentName: d.name,
+      count: countByDept.get(d.id) ?? 0,
+    }));
+
+    let unassigned = 0;
+    for (const [deptId, cnt] of countByDept.entries()) {
+      if (!deptMap.has(deptId)) unassigned += cnt;
+    }
+    if (unassigned > 0) {
+      byDepartment.push({
+        departmentId: 'unassigned',
+        departmentName: 'Unassigned',
+        count: unassigned,
+      });
+    }
+    byDepartment.sort((a, b) => b.count - a.count || a.departmentName.localeCompare(b.departmentName));
+
+    const byTerritory = territoryGroups
+      .map((g) => ({
+        territory: g.territory.trim() || 'Unspecified territory',
+        count: g._count._all,
+      }))
+      .sort((a, b) => b.count - a.count || a.territory.localeCompare(b.territory));
+
+    const distinctTerritories = territoryGroups.filter((g) => g.territory.trim().length > 0).length;
+    const staffedDepartments = byDepartment.filter(
+      (d) => d.departmentId !== 'unassigned' && d.count > 0,
+    ).length;
+
+    return {
+      organizationName: org?.name ?? 'AUREX',
+      range: {
+        preset: range.preset,
+        from: range.from,
+        to: range.to,
+        label: range.label,
+      },
+      summary: {
+        totalEmployees,
+        addedInPeriod,
+        staffedDepartments,
+        totalDepartments: departments.length,
+        distinctTerritories,
+        categoryBreakdownAvailable: false,
+        performanceAvailable: false,
+      },
+      byDepartment,
+      byTerritory,
+      pagination: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total: filteredTotal,
+      },
+      items: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        email: r.email,
+        departmentId: r.departmentId,
+        departmentName: deptMap.get(r.departmentId) ?? 'Unassigned',
+        territory: r.territory,
+        responsibilities: r.responsibilities,
+        createdAt: r.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  async getDistributorsAnalytics(
+    actor: Actor,
+    query: DirectorDetailQuery,
+  ): Promise<DirectorDistributorsResponse> {
+    const db = database();
+    const orgId = actor.orgId;
+    const range = resolveDirectorDateRange(query.preset, query.from, query.to);
+
+    const listWhere = {
+      orgId,
+      isDistributor: true,
+      ...(query.search
+        ? {
+            OR: [
+              { name: { contains: query.search } },
+              { email: { contains: query.search } },
+              { phone: { contains: query.search } },
+              { address: { contains: query.search } },
+            ],
+          }
+        : {}),
+    };
+
+    const trendQuery =
+      range.granularity === 'month'
+        ? db.$queryRaw<{ bucket: string; cnt: bigint | number }[]>`
+            SELECT
+              DATE_FORMAT(DATE_ADD(c.createdAt, INTERVAL 330 MINUTE), '%Y-%m') AS bucket,
+              COUNT(*) AS cnt
+            FROM Customer c
+            WHERE c.orgId = ${orgId}
+              AND c.isDistributor = true
+              AND c.createdAt >= ${range.start}
+              AND c.createdAt <= ${range.end}
+            GROUP BY bucket
+            ORDER BY bucket ASC
+          `
+        : range.granularity === 'week'
+          ? db.$queryRaw<{ bucket: string; cnt: bigint | number }[]>`
+              SELECT
+                DATE_FORMAT(
+                  DATE_SUB(DATE(DATE_ADD(c.createdAt, INTERVAL 330 MINUTE)), INTERVAL WEEKDAY(DATE_ADD(c.createdAt, INTERVAL 330 MINUTE)) DAY),
+                  '%Y-%m-%d'
+                ) AS bucket,
+                COUNT(*) AS cnt
+              FROM Customer c
+              WHERE c.orgId = ${orgId}
+                AND c.isDistributor = true
+                AND c.createdAt >= ${range.start}
+                AND c.createdAt <= ${range.end}
+              GROUP BY bucket
+              ORDER BY bucket ASC
+            `
+          : db.$queryRaw<{ bucket: string; cnt: bigint | number }[]>`
+              SELECT
+                DATE_FORMAT(DATE_ADD(c.createdAt, INTERVAL 330 MINUTE), '%Y-%m-%d') AS bucket,
+                COUNT(*) AS cnt
+              FROM Customer c
+              WHERE c.orgId = ${orgId}
+                AND c.isDistributor = true
+                AND c.createdAt >= ${range.start}
+                AND c.createdAt <= ${range.end}
+              GROUP BY bucket
+              ORDER BY bucket ASC
+            `;
+
+    const [
+      org,
+      registeredDistributors,
+      addedInPeriod,
+      totalCustomers,
+      trendRows,
+      filteredTotal,
+      rows,
+    ] = await Promise.all([
+      db.organization.findUnique({ where: { id: orgId }, select: { name: true } }),
+      db.customer.count({ where: { orgId, isDistributor: true } }),
+      db.customer.count({
+        where: { orgId, isDistributor: true, createdAt: { gte: range.start, lte: range.end } },
+      }),
+      db.customer.count({ where: { orgId } }),
+      trendQuery,
+      db.customer.count({ where: listWhere }),
+      db.customer.findMany({
+        where: listWhere,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          address: true,
+          createdAt: true,
+        },
+        orderBy: [{ createdAt: 'desc' }, { name: 'asc' }],
+        take: query.pageSize,
+        skip: (query.page - 1) * query.pageSize,
+      }),
+    ]);
+
+    const continuousTrend = buildContinuousTrendSeries(
+      range.from,
+      range.to,
+      range.granularity,
+      trendRows.map((r) => ({
+        bucket: r.bucket,
+        approvedInr: '0',
+        receivedInr: '0',
+        orderCount: r.cnt,
+      })),
+    ).map((pt) => ({
+      bucket: pt.bucket,
+      label: pt.label,
+      count: pt.orderCount,
+    }));
+
+    return {
+      organizationName: org?.name ?? 'AUREX',
+      range: {
+        preset: range.preset,
+        from: range.from,
+        to: range.to,
+        label: range.label,
+      },
+      summary: {
+        registeredDistributors,
+        addedInPeriod,
+        totalCustomers,
+        directCustomers: Math.max(0, totalCustomers - registeredDistributors),
+        ordersAvailable: false,
+        salesAvailable: false,
+        paymentsAvailable: false,
+      },
+      registrationTrend: continuousTrend,
+      pagination: {
+        page: query.page,
+        pageSize: query.pageSize,
+        total: filteredTotal,
+      },
+      items: rows.map((r) => ({
+        id: r.id,
+        name: r.name,
+        email: r.email,
+        phone: r.phone,
+        address: r.address,
+        createdAt: r.createdAt.toISOString(),
+      })),
     };
   }
 }

@@ -39,8 +39,12 @@ export async function POST(req: NextRequest) {
   if (!identity.ok)
     return NextResponse.json({ message: 'Account is unavailable.' }, { status: 401 });
   const user = await identity.json();
+  const landing =
+    Array.isArray(user.permissions) && user.permissions.includes('director.read')
+      ? '/director'
+      : '/';
   await removeSession();
   await saveSession(body.accessToken, body.expiresIn, user.id);
-  if (isForm) return NextResponse.redirect(new URL('/', process.env.APP_ORIGIN), 303);
-  return NextResponse.json({ ok: true });
+  if (isForm) return NextResponse.redirect(new URL(landing, process.env.APP_ORIGIN), 303);
+  return NextResponse.json({ ok: true, redirectTo: landing });
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  directorDetailQuerySchema,
   directorQuerySchema,
   operationalPermissions,
   permissions,
@@ -36,6 +37,28 @@ describe('Director permissions and contracts', () => {
         to: '2026-12-10',
       }).success,
     ).toBe(true);
+
+    expect(
+      directorDetailQuerySchema.safeParse({
+        preset: 'this_month',
+        page: '2',
+        pageSize: '20',
+        search: 'Rohan',
+        departmentId: '11111111-1111-4111-8111-111111111111',
+      }).success,
+    ).toBe(true);
+    expect(
+      directorDetailQuerySchema.safeParse({
+        preset: 'this_month',
+        departmentId: 'not-a-uuid',
+      }).success,
+    ).toBe(false);
+    expect(
+      directorDetailQuerySchema.safeParse({
+        preset: 'this_month',
+        pageSize: '500',
+      }).success,
+    ).toBe(false);
   });
 });
 

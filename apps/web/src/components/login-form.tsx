@@ -29,7 +29,11 @@ export function LoginForm({ mode }: { mode: string }) {
           });
           const data = await response.json();
           if (!response.ok) throw new Error(data.message);
-          router.push('/');
+          const landing =
+            typeof data.redirectTo === 'string' && data.redirectTo.startsWith('/')
+              ? data.redirectTo
+              : '/';
+          router.push(landing);
           router.refresh();
         } catch (e) {
           setError(e instanceof Error ? e.message : 'Sign-in is unavailable.');

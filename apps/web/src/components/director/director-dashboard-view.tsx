@@ -216,7 +216,7 @@ function DirectorDashboardInner({ initialSummary }: { initialSummary: DirectorOv
             subtitle={`+${summary.employees.addedInPeriod} added in ${summary.range.label.toLowerCase()} · ${deptRows.length} depts`}
             freshness="snapshot"
             icon={<Users size={17} />}
-            href="/director#employees"
+            href="/director/employees"
             tone="blue"
           />
           <KpiCard
@@ -226,7 +226,7 @@ function DirectorDashboardInner({ initialSummary }: { initialSummary: DirectorOv
             tooltip="Count of customer accounts flagged as distributors. Active status and transaction totals require the Distributor module."
             freshness="snapshot"
             icon={<Network size={17} />}
-            href="/director#distributors"
+            href="/director/distributors"
             tone="teal"
           />
           <KpiCard
@@ -401,8 +401,8 @@ function DirectorDashboardInner({ initialSummary }: { initialSummary: DirectorOv
           title="Employee Data & Performance"
           subtitle="Headcount by department and readiness for Sales / Service / Admin performance tracking."
           availability="partial"
-          actionHref="/directory/employees"
-          actionLabel="Open People directory"
+          actionHref="/director/employees"
+          actionLabel="View employee analytics"
         />
         <div className="dir-kpi-grid-4">
           <KpiCard
@@ -453,8 +453,8 @@ function DirectorDashboardInner({ initialSummary }: { initialSummary: DirectorOv
           title="Distributor Data"
           subtitle="Registered distributor accounts alongside pending order, sales, and payment workflows."
           availability="partial"
-          actionHref="/directory/customers"
-          actionLabel="Open Customer / Distributor register"
+          actionHref="/director/distributors"
+          actionLabel="View distributor analytics"
         />
         <div className="dir-kpi-grid-4">
           <KpiCard

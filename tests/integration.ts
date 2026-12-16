@@ -427,6 +427,56 @@ try {
 
     assert.equal((await get('director/overview', foreignToken!)).status, 403);
   });
+  await check('director employee and distributor detail endpoints enforce RBAC, org isolation, and filtering', async () => {
+    for (const nonDirector of [owner, reviewer, auditor, foreignToken!]) {
+      assert.equal((await get('director/employees', nonDirector)).status, 403);
+      assert.equal((await get('director/distributors', nonDirector)).status, 403);
+    }
+
+    const dirLogin = await api
+      .post('/api/v1/auth/login')
+      .send({ email: 'director.check@example.test', password: 'director-test-password' });
+    assert.equal(dirLogin.status, 201);
+    const dirToken = dirLogin.body.accessToken as string;
+
+    const opsDept = await createMaster('departments', { name: 'Field Service', description: '' });
+    await createMaster('employees', {
+      name: 'Anita Rao',
+      email: 'anita.rao@example.test',
+      departmentId: opsDept.id,
+      territory: 'South India',
+      responsibilities: 'Field maintenance',
+    });
+    await createMaster('customers', {
+      name: 'Apex Diagnostics Channel',
+      email: 'channel@apex.test',
+      phone: '9990001111',
+      isDistributor: true,
+    });
+    await createMaster('customers', {
+      name: 'Direct Hospital Account',
+      email: 'direct@hospital.test',
+      isDistributor: false,
+    });
+
+    const empRes = await get(
+      `director/employees?preset=this_month&departmentId=${opsDept.id}&search=Anita`,
+      dirToken,
+    );
+    assert.equal(empRes.status, 200, JSON.stringify(empRes.body));
+    assert.equal(empRes.body.summary.totalEmployees, 1);
+    assert.equal(empRes.body.summary.distinctTerritories, 1);
+    assert.equal(empRes.body.items.length, 1);
+    assert.equal(empRes.body.items[0].departmentName, 'Field Service');
+
+    const distRes = await get('director/distributors?preset=this_month&search=Apex', dirToken);
+    assert.equal(distRes.status, 200, JSON.stringify(distRes.body));
+    assert.equal(distRes.body.summary.registeredDistributors, 1);
+    assert.equal(distRes.body.summary.directCustomers, 1);
+    assert.equal(distRes.body.items.length, 1);
+    assert.equal(distRes.body.items[0].name, 'Apex Diagnostics Channel');
+    assert.ok(distRes.body.registrationTrend.length >= 1);
+  });
   console.log(`Integration checks passed: ${passed}`);
 } finally {
   await app.close();

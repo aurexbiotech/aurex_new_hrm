@@ -56,9 +56,13 @@ export async function GET(req: NextRequest) {
     });
     if (!me.ok) throw new Error('provisioning');
     const user = await me.json();
+    const landing =
+      Array.isArray(user.permissions) && user.permissions.includes('director.read')
+        ? '/director'
+        : '/';
     await removeSession();
     await saveSession(result.access_token, result.expires_in, user.id);
-    return NextResponse.redirect(new URL('/', process.env.APP_ORIGIN));
+    return NextResponse.redirect(new URL(landing, process.env.APP_ORIGIN));
   } catch {
     return NextResponse.redirect(new URL('/login?error=organization', process.env.APP_ORIGIN));
   }
